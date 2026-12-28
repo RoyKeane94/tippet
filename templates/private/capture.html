@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Save to Tippet</h1>
+<p data-capture-bridge data-destination="{% url 'new-highlight' %}">Opening the highlight form…</p>
+<noscript><p>Copy the passage and source URL into <a href="{% url 'new-highlight' %}">New highlight</a>.</p></noscript>
+{% endblock %}

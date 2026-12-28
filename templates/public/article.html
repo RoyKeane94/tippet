@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block content %}
+<header class="detail-header">
+<h1>{{ source.display_title }}</h1>
+{% if source.display_author or source.publication %}
+<p class="metadata">{{ source.display_author }}{% if source.display_author and source.publication %} · {% endif %}{{ source.publication }}</p>
+{% endif %}
+</header>
+<p class="intro"><a href="{{ source.canonical_url }}" rel="noopener ugc">Open article {% include "includes/icon.html" with icon="external" %}</a></p>
+<section aria-labelledby="saved-by-title">
+<h2 id="saved-by-title">Saved by {{ save_count }} reader{% if save_count != 1 %}s{% endif %}</h2>
+{% if savers %}
+<ul class="plain-links">
+{% for person in savers %}
+<li><a href="{{ person.get_absolute_url }}">{{ person.display_name }}</a></li>
+{% endfor %}
+</ul>
+{% else %}
+<p class="empty">No public saves yet.</p>
+{% endif %}
+</section>
+{% endblock %}

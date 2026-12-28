@@ -1,0 +1,46 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% firstof page_title title "Tippet" %}</title>
+{% if preview or '/manage/' in request.path or '/account/' in request.path %}
+<meta name="robots" content="noindex,nofollow">
+{% else %}
+<meta name="description" content="{{ description|default:'A personal website for your essays and the passages you’ve highlighted along the way.' }}">
+<link rel="canonical" href="{{ site_url }}{{ request.path }}{% if page_obj.number > 1 %}?page={{ page_obj.number }}{% endif %}">
+<meta property="og:type" content="{% if entry %}article{% else %}website{% endif %}">
+<meta property="og:site_name" content="Tippet">
+<meta property="og:title" content="{{ page_title|default:'Tippet' }}">
+<meta property="og:description" content="{{ description|default:'What you read. What you write.' }}">
+<meta property="og:url" content="{{ site_url }}{{ request.path }}{% if page_obj.number > 1 %}?page={{ page_obj.number }}{% endif %}">
+<meta name="twitter:card" content="summary">
+{% endif %}
+{% block head %}{% endblock %}
+<link rel="icon" type="image/png" sizes="64x64" href="{% static 'favicon.png' %}">
+<link rel="stylesheet" href="{% static 'tippet.css' %}">
+<script defer src="{% static 'js/tippet.js' %}"></script>
+</head>
+<body>
+<a class="skip-link" href="#content">Skip to content</a>
+<div class="site">
+{% block header %}
+<div class="shell site-header">
+{% include "includes/brand.html" %}
+</div>
+{% endblock %}
+<main id="content" class="site-main">
+{% if messages %}<div class="messages shell" aria-live="polite">{% for message in messages %}<p>{{ message }}</p>{% endfor %}</div>{% endif %}
+<div class="shell {% block content_shell_class %}{% endblock %}">
+{% block content %}{% endblock %}
+</div>
+</main>
+{% block footer %}
+<div class="shell site-footer-wrap">
+{% block footer_pre %}{% endblock %}
+{% include "includes/site_footer.html" %}
+</div>
+{% endblock %}
+</div>
+</body>
+</html>

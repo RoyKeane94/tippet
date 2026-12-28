@@ -1,0 +1,15 @@
+{% extends "accounts/base.html" %}
+{% block content %}
+<div class="account-form-column">
+  <h1>{{ title }}</h1>
+  {% block prompt %}{% endblock %}
+  {% if form %}
+  <form class="edit-form" method="post">
+    {% csrf_token %}
+    {{ form.as_div }}
+    <div class="form-actions"><button class="primary-button" type="submit">{% block action %}Continue{% endblock %}</button></div>
+  </form>
+  {% endif %}
+  {% block links %}{% endblock %}
+</div>
+{% endblock %}

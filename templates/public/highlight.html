@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block content %}
+{% if preview %}{% url 'preview-highlights' as author_url %}{% else %}{% url 'profile-highlights' profile.username as author_url %}{% endif %}
+<p class="eyebrow"><a href="{{ author_url }}">{% include "includes/icon.html" with icon="back" %} {{ profile.display_name }}’s highlights</a>{% if preview %} · {{ entry.get_status_display }} preview{% endif %}</p>
+<header class="detail-header"><h1>Highlight</h1><p class="metadata">Saved <time datetime="{{ entry.created_at|date:'c' }}">{{ entry.created_at|date:"j F Y" }}</time></p></header>
+{% include "includes/highlight.html" %}
+<div class="detail-actions">{% if not preview %}{% include "includes/copy.html" with value=site_url|add:request.path %}{% endif %}<a href="{{ author_url }}">Back to highlights</a></div>
+{% endblock %}

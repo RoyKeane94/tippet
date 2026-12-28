@@ -1,0 +1,7 @@
+{
+  "name": "tippet",
+  "private": true,
+  "devDependencies": {
+    "railway": "^3.12.0"
+  }
+}

@@ -1,0 +1,12 @@
+{% extends "private/base.html" %}
+{% block content %}
+<h1>Settings</h1>
+<form class="edit-form" method="post">{% csrf_token %}{{ form.as_div }}<div class="form-actions"><button class="primary-button">Save settings</button></div></form>
+<section class="settings-account" aria-labelledby="account-heading">
+<h2 id="account-heading">Account</h2>
+<p>{{ request.user.email }}{% if request.user.email_verified %} <span class="metadata">· Verified</span>{% endif %}</p>
+{% if not request.user.email_verified %}<form method="post" action="{% url 'resend-verification' %}">{% csrf_token %}<button class="text-button">Resend verification email</button></form>{% endif %}
+<ul class="plain-links"><li><a href="{% url 'password_change' %}">Change password</a></li><li><a href="{% url 'export' %}">Export your data</a></li><li><a href="{% url 'delete-account' %}">Delete account</a></li></ul>
+<form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit" class="text-button">Sign out</button></form>
+</section>
+{% endblock %}

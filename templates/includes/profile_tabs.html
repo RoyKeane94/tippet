@@ -1,0 +1,15 @@
+{% if example %}
+  {% url 'example' as essays_url %}{% url 'example-tab' 'highlights' as highlights_url %}{% url 'example-tab' 'favourites' as favourites_url %}
+{% elif preview %}
+  {% url 'preview-profile' as essays_url %}{% url 'preview-highlights' as highlights_url %}{% url 'preview-favourites' as favourites_url %}
+{% else %}
+  {% url 'profile' profile.username as essays_url %}{% url 'profile-highlights' profile.username as highlights_url %}{% url 'profile-favourites' profile.username as favourites_url %}
+{% endif %}
+<div class="tabs-row">
+<nav class="tabs" aria-label="Personal page">
+<a href="{{ essays_url }}" {% if tab == 'essays' %}aria-current="page"{% endif %}>{% include "includes/icon.html" with icon="essays" %}Essays</a>
+<a href="{{ highlights_url }}" {% if tab == 'highlights' %}aria-current="page"{% endif %}>{% include "includes/icon.html" with icon="highlights" %}Highlights</a>
+{% if show_favourites %}<a href="{{ favourites_url }}" {% if tab == 'favourites' %}aria-current="page"{% endif %}>{% include "includes/icon.html" with icon="favourites" %}My Five</a>{% endif %}
+</nav>
+{% if groups and tab != 'favourites' %}<span class="current-year" aria-hidden="true">{{ groups.0.0 }}</span>{% endif %}
+</div>

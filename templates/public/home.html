@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block content %}
+<header class="landing-intro">
+  <h1>A place for the things you underline.</h1>
+  <p>Keep the passages you find interesting, remember where you found them and share your collection with others.</p>
+
+  <section class="landing-guide" aria-labelledby="how-it-works">
+    {% include "includes/feature_guide.html" %}
+  </section>
+</header>
+
+{% if featured %}
+<section id="profile" class="landing-profile" aria-labelledby="profile-preview-title">
+  {% include "includes/profile_content.html" with profile=featured.profile profile_url=featured.url tab=featured.tab groups=featured.groups collection=featured.collection selections=featured.selections show_favourites=featured.show_favourites embedded=True landing_tabs=landing_tabs only %}
+</section>
+{% endif %}
+{% endblock %}

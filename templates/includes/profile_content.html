@@ -1,0 +1,81 @@
+{% if embedded %}
+<h2 class="profile-name" id="profile-preview-title"><a href="{{ profile_url }}">{{ profile.display_name }}</a></h2>
+{% else %}
+<h1 class="profile-name">{{ profile.display_name }}'s collection</h1>
+{% endif %}
+{% if profile.biography %}<p class="biography">{{ profile.biography|linebreaksbr }}</p>{% endif %}
+{% if preview %}
+<div class="profile-share">
+{% if profile.is_profile_public %}
+<p class="metadata">Your page is public: <a href="{{ share_url }}">{{ share_url }}</a> {% include "includes/copy.html" with value=share_url %}</p>
+<form class="profile-visibility" method="post" action="{% url 'profile-visibility' %}">
+{% csrf_token %}
+<input type="hidden" name="is_profile_public" value="false">
+<input type="hidden" name="next" value="{{ request.get_full_path }}">
+<button type="submit" class="text-button">Make private</button>
+</form>
+{% else %}
+<p class="metadata">Your page will be at <strong>{{ share_url }}</strong> once you make it public.</p>
+<form class="profile-visibility" method="post" action="{% url 'profile-visibility' %}">
+{% csrf_token %}
+<input type="hidden" name="is_profile_public" value="true">
+<input type="hidden" name="next" value="{{ request.get_full_path }}">
+<button type="submit" class="primary-button">Make page public</button>
+</form>
+{% endif %}
+</div>
+{% endif %}
+{% if profile.website_url or profile.social_url %}
+<div class="profile-links">
+{% if profile.website_url %}<a href="{{ profile.website_url }}" rel="me noopener">Website {% include "includes/icon.html" with icon="external" %}</a>{% endif %}
+{% if profile.social_url %}<a href="{{ profile.social_url }}" rel="me noopener">Social {% include "includes/icon.html" with icon="external" %}</a>{% endif %}
+</div>
+{% endif %}
+{% if landing_tabs %}
+<div class="tabs-row">
+  <nav class="tabs" aria-label="Featured page">
+    {% for key, label in landing_tabs %}
+    <a href="{% url 'home' %}?view={{ key }}#profile"{% if key == tab %} aria-current="page"{% endif %}>{% include "includes/icon.html" with icon=key %}{{ label }}</a>
+    {% endfor %}
+  </nav>
+  {% if groups and tab != 'favourites' %}<span class="current-year" aria-hidden="true">{{ groups.0.0 }}</span>{% endif %}
+</div>
+{% else %}
+{% include "includes/profile_tabs.html" %}
+{% endif %}
+{% if tab == "favourites" %}
+  {% if collection.introduction %}<div class="intro">{{ collection.introduction|linebreaks }}</div>{% endif %}
+  {% include "includes/selections.html" %}
+{% else %}
+  {% for year, entries in groups %}
+    <section class="year-group">
+      <h2 class="year {% if forloop.first %}first-year{% endif %}">{{ year }}</h2>
+      {% if tab == 'essays' %}
+      <ul class="essay-index">
+        {% for entry in entries %}
+        <li class="index-row reading-row">
+          <div>
+            {% if entry.source.example %}
+            <a href="{{ entry.source.canonical_url }}" rel="noopener ugc">{{ entry.article_title }} {% include "includes/icon.html" with icon="external" %}</a>
+            {% elif entry.source %}
+            <a href="{% url 'article' entry.source.pk %}">{{ entry.article_title }}</a>
+            {% else %}
+            <span>{{ entry.article_title }}</span>
+            {% endif %}
+            {% if entry.article_author %}<p class="metadata">{{ entry.article_author }}</p>{% endif %}
+          </div>
+          <time datetime="{{ entry.published_at|date:'c' }}">{{ entry.published_at|date:"j M Y" }}</time>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <div class="highlight-index">
+        {% for entry in entries %}{% include "includes/highlight.html" with in_index=True %}{% endfor %}
+      </div>
+      {% endif %}
+    </section>
+  {% empty %}
+    <p class="empty">Every collection starts somewhere.</p>
+  {% endfor %}
+  {% include "includes/pagination.html" %}
+{% endif %}

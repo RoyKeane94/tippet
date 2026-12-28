@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block header %}
+<div class="shell site-header">
+{% include "includes/brand.html" %}
+<header class="workspace-header">
+<p class="workspace-preview"><a class="metadata" href="{% url 'preview-profile' %}">Visitor preview {% include "includes/icon.html" with icon="external" %}</a></p>
+<nav class="tabs workspace-tabs" aria-label="Workspace">
+<a href="{% if request.user.is_profile_public %}{{ request.user.get_absolute_url }}{% else %}{% url 'preview-profile' %}{% endif %}">My page</a>
+<a href="{% url 'manage-essays' %}" {% if tab == 'essays' %}aria-current="page"{% endif %}>Essays</a>
+<a href="{% url 'manage-highlights' %}" {% if tab == 'highlights' %}aria-current="page"{% endif %}>Highlights</a>
+<a href="{% url 'reader' %}" {% if tab == 'reader' %}aria-current="page"{% endif %}>Reader</a>
+<a href="{% url 'manage-favourites' %}" {% if tab == 'favourites' %}aria-current="page"{% endif %}>My Five</a>
+<a href="{% url 'settings' %}" {% if tab == 'settings' or request.resolver_match.url_name == 'settings' %}aria-current="page"{% endif %}>Settings</a>
+</nav>
+</header>
+</div>
+{% endblock %}

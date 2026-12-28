@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block head %}{% if not preview %}<link rel="alternate" type="application/rss+xml" title="{{ profile.display_name }}" href="{% url 'profile-feed' profile.username %}">{% endif %}{% endblock %}
+{% block content %}
+{% if preview %}<p class="eyebrow"><a href="{% url 'manage-essays' %}">{% include "includes/icon.html" with icon="back" %} Workspace</a> <span>· Visitor preview</span></p>{% endif %}
+{% include "includes/profile_content.html" %}
+{% endblock %}

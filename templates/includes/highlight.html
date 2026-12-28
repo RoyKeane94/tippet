@@ -1,0 +1,16 @@
+<article class="highlight">
+<blockquote class="quotation" {% if entry.source %}cite="{{ entry.source.canonical_url }}"{% endif %}>{{ entry.quotation|linebreaks }}</blockquote>
+{% if entry.article_title or entry.article_author or entry.article_publication or in_index %}
+<div class="attribution">
+<div>{% if entry.article_title %}{% if entry.source and not example %}<a class="attribution-title" href="{% url 'article' entry.source.pk %}">{{ entry.article_title }}</a>{% elif entry.source %}<a class="attribution-title" href="{{ entry.source.canonical_url }}" rel="noopener ugc">{{ entry.article_title }} {% include "includes/icon.html" with icon="external" %}</a>{% else %}<span class="attribution-title">{{ entry.article_title }}</span>{% endif %}{% endif %}
+{% if entry.article_author or entry.article_publication %}<span class="metadata">{% if entry.article_title %} · {% endif %}{{ entry.article_author }}{% if entry.article_author and entry.article_publication %} · {% endif %}{{ entry.article_publication }}</span>{% endif %}</div>
+{% if in_index %}
+  {% if preview %}{% url 'preview-highlight' entry.pk as permalink %}{% elif not example %}{% url 'highlight' profile.username entry.public_identifier as permalink %}{% endif %}
+  {% if permalink %}<a class="metadata date-link" href="{{ permalink }}" aria-label="Open highlight saved {{ entry.created_at|date:'j F Y' }}">{% endif %}
+  <time class="metadata" datetime="{{ entry.created_at|date:'c' }}">{{ entry.created_at|date:"j M" }}</time>
+  {% if permalink %}</a>{% endif %}
+{% endif %}
+</div>
+{% endif %}
+{% if entry.observation %}<div class="observation">{{ entry.observation|linebreaks }}</div>{% endif %}
+</article>

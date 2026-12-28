@@ -1,0 +1,33 @@
+{% extends "accounts/base.html" %}
+{% block content_shell_class %}account-wide{% endblock %}
+
+{% block content %}
+<div class="signup-page">
+<div class="signup-layout">
+  <section class="signup-main" aria-labelledby="signup-title">
+    <h1 id="signup-title">Start your collection</h1>
+    <p class="signup-description">Keep the things you underline, remember where you found them and choose what to share.</p>
+    <p class="signup-free">Free to get started.</p>
+
+    <form class="edit-form signup-form" method="post">
+      {% csrf_token %}
+      {{ form.non_field_errors }}
+      <div>{% include "accounts/signup_field.html" with field=form.email only %}</div>
+      <div>{% include "accounts/signup_field.html" with field=form.display_name only %}</div>
+      <div class="signup-password">
+        {% include "accounts/signup_field.html" with field=form.password1 hint="At least 8 characters." only %}
+        <button type="button" class="text-button signup-show" data-show-passwords aria-pressed="false"
+                aria-controls="{{ form.password1.id_for_label }}" hidden>Show password</button>
+      </div>
+      <button type="submit" class="primary-button signup-submit">Create collection</button>
+      <p class="signup-privacy">Private by default. Yours to share.</p>
+    </form>
+    <p class="signup-signin">Already have an account? <a href="{% url 'login' %}">Sign in</a></p>
+  </section>
+
+  <aside class="signup-spotlight" aria-label="From a member's collection">
+    {% include "includes/signup_sample.html" with sample=signup_sample only %}
+  </aside>
+</div>
+</div>
+{% endblock %}

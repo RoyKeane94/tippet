@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ error_title }}</h1>
+<p>{{ error_description }}</p>
+<p><a href="{% url 'contact' %}">Contact us</a> if you need help.</p>
+{% endblock %}

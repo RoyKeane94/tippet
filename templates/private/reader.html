@@ -1,0 +1,62 @@
+{% extends "private/base.html" %}
+{% load static %}
+{% block head %}
+<script defer src="{% static 'js/reader.js' %}"></script>
+{% endblock %}
+{% block content %}
+<section data-reader data-account="{{ request.user.pk }}" data-article-url="{% url 'reader-article' %}">
+  <h1>Reader</h1>
+  <form class="edit-form" data-reader-open method="post" action="{% url 'reader-article' %}">
+    {% csrf_token %}
+    <div class="reader-url">
+      <label for="reader-url">Article link</label>
+      <div class="reader-open-row">
+        <input type="url" id="reader-url" name="url" required maxlength="2000" placeholder="https://…" aria-describedby="reader-storage">
+        <button class="primary-button" type="submit">Open</button>
+      </div>
+    </div>
+  </form>
+  <p class="metadata reader-storage" id="reader-storage">Articles, highlights and notes are saved in this browser.</p>
+  <p class="metadata form-feedback" data-reader-status role="status"></p>
+  <noscript><p>Enable JavaScript to use Reader and local storage.</p></noscript>
+
+  <details class="reader-library" hidden>
+    <summary>Saved articles</summary>
+    <ul class="plain-links" data-reader-library></ul>
+  </details>
+
+  <article class="reader-article" hidden>
+    <h2 data-reader-title></h2>
+    <p class="metadata reader-byline">
+      <span data-reader-byline></span>
+      <a data-reader-source target="_blank" rel="noopener noreferrer">Open original</a>
+    </p>
+    <div class="reader-toolbar">
+      <p class="metadata">Select text and press Enter to highlight.</p>
+      <button type="button" class="secondary-button" data-reader-highlight disabled>Highlight selection</button>
+    </div>
+    <div class="prose reader-text" data-reader-text></div>
+    <section class="reader-notes" aria-labelledby="reader-notes-title" hidden>
+      <h2 id="reader-notes-title">Highlights and notes</h2>
+      <ul data-reader-notes></ul>
+    </section>
+    <div class="detail-actions">
+      <button type="button" class="text-button" data-reader-remove>Remove saved article</button>
+    </div>
+  </article>
+
+  <dialog class="reader-dialog" aria-labelledby="reader-note-title">
+    <form class="edit-form" data-reader-note method="dialog">
+      <h2 id="reader-note-title">Highlight note</h2>
+      <blockquote data-reader-quote></blockquote>
+      <div><label for="reader-note">Note</label><textarea id="reader-note" name="note" rows="3" maxlength="12000"></textarea></div>
+      <p class="metadata form-feedback" data-reader-note-error role="status"></p>
+      <div class="form-actions">
+        <button type="submit" class="primary-button">Save note</button>
+        <button type="button" class="text-button" data-reader-note-cancel>Cancel</button>
+        <button type="button" class="text-button" data-reader-note-remove>Remove highlight</button>
+      </div>
+    </form>
+  </dialog>
+</section>
+{% endblock %}

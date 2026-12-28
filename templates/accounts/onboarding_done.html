@@ -1,0 +1,8 @@
+{% extends "accounts/base.html" %}
+{% block content %}
+<h1>Your collection has begun</h1>
+{% include "includes/highlight.html" with entry=highlight %}
+<p class="intro">Install <strong>Save to Tippet</strong> in your browser to underline passages as you read.</p>
+<p><a class="primary-button" href="{% url 'bookmarklet' %}">Save to Tippet</a></p>
+<p class="detail-actions"><a href="{% url 'manage-highlights' %}">Go to your collection</a></p>
+{% endblock %}

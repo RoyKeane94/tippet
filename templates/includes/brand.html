@@ -1,0 +1,11 @@
+<header class="brand">
+<a class="wordmark" href="{% url 'home' %}">Tippet</a>
+<nav aria-label="Tippet">
+{% if request.user.is_authenticated %}
+<a href="{% url 'manage-essays' %}">Workspace</a>
+{% else %}
+<a href="{% url 'login' %}">Sign in</a>
+{% if registration_open %}<a href="{% url 'signup' %}">Sign up</a>{% endif %}
+{% endif %}
+</nav>
+</header>

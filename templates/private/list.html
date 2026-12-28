@@ -1,0 +1,25 @@
+{% extends "private/base.html" %}
+{% block content %}
+<div class="heading-row"><h1>{{ page_title }}</h1>
+{% if tab == "essays" %}<a class="primary-button" href="{% url 'new-essay' %}">New essay</a>{% else %}<a class="primary-button" href="{% url 'new-highlight' %}">New highlight</a>{% endif %}
+</div>
+<form class="search" action="{{ request.path }}" method="post" role="search">
+{% csrf_token %}
+<label class="visually-hidden" for="collection-search">Search your {{ tab }}</label>
+<input id="collection-search" type="search" name="q" placeholder="Search your {{ tab }}" value="{{ query }}">
+<button class="text-button" type="submit">Search</button>
+</form>
+{% if tab == 'highlights' %}<p class="small-link"><a href="{% url 'bookmarklet' %}">Save to Tippet {% include "includes/icon.html" with icon="arrow" %}</a> · <a href="{% url 'reader' %}">Reader</a> for local highlights on any article link</p>{% endif %}
+<ul class="manage-list">
+{% for entry in page_obj %}
+{% if tab == "essays" %}
+{% url 'edit-essay' entry.pk as edit_url %}{% url 'preview-essay' entry.pk as preview_url %}
+{% else %}
+{% url 'edit-highlight' entry.pk as edit_url %}{% url 'preview-highlight' entry.pk as preview_url %}
+{% endif %}
+<li><div class="index-row"><a href="{{ edit_url }}">{% if tab == 'essays' %}{{ entry.title }}{% else %}{{ entry.article_title|default:entry.quotation|truncatechars:110 }}{% endif %}</a><span class="metadata">{{ entry.get_status_display }}</span></div>
+<div class="manage-entry-actions"><a href="{{ preview_url }}">Preview</a>{% if entry.status == 'public' and request.user.is_profile_public %}{% include "includes/copy.html" with value=site_url|add:entry.get_absolute_url %}{% endif %}</div></li>
+{% empty %}<li class="empty">{% if query %}No matches.{% else %}Every collection starts somewhere.{% endif %}</li>{% endfor %}
+</ul>
+{% include "includes/pagination.html" %}
+{% endblock %}

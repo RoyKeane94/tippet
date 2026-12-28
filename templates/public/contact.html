@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Contact us</h1>
+<p>Questions, feedback, or something not working? Leave a message and we’ll get back to you.</p>
+
+<form class="edit-form" method="post">
+  {% csrf_token %}
+  {{ form.non_field_errors }}
+  <div>
+    <label for="{{ form.name.id_for_label }}">{{ form.name.label }}</label>
+    {{ form.name }}
+    {{ form.name.errors }}
+  </div>
+  <div>
+    <label for="{{ form.email.id_for_label }}">{{ form.email.label }}</label>
+    {{ form.email }}
+    {{ form.email.errors }}
+  </div>
+  <div>
+    <label for="{{ form.subject.id_for_label }}">{{ form.subject.label }}</label>
+    {{ form.subject }}
+    {{ form.subject.errors }}
+  </div>
+  <div>
+    <label for="{{ form.message.id_for_label }}">{{ form.message.label }}</label>
+    {{ form.message }}
+    {{ form.message.errors }}
+  </div>
+  <button type="submit" class="primary-button">Send message</button>
+</form>
+{% endblock %}

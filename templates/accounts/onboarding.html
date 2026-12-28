@@ -1,0 +1,25 @@
+{% extends "accounts/base.html" %}
+{% block content %}
+<h1>What's the last thing you read that you found interesting?</h1>
+<p class="intro">Paste a passage or the article you were reading. You can add more detail later.</p>
+<form class="edit-form" method="post">
+  {% csrf_token %}
+  {{ form.non_field_errors }}
+  <div>
+    <label for="{{ form.quotation.id_for_label }}">Passage</label>
+    {{ form.quotation }}
+    {{ form.quotation.errors }}
+  </div>
+  <div>
+    <label for="{{ form.source_url.id_for_label }}">Source URL</label>
+    {{ form.source_url }}
+    {{ form.source_url.errors }}
+  </div>
+  <div>
+    <label for="{{ form.source_title.id_for_label }}">Title</label>
+    {{ form.source_title }}
+    {{ form.source_title.errors }}
+  </div>
+  <div class="form-actions"><button type="submit" class="primary-button">Save to your collection</button></div>
+</form>
+{% endblock %}

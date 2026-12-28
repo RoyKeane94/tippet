@@ -1,0 +1,5 @@
+{% extends "base.html" %}
+{% block content %}
+<p class="eyebrow"><a href="{% url 'home' %}">{% include "includes/icon.html" with icon="back" %} Tippet</a> <span>· Example page</span></p>
+{% include "includes/profile_content.html" %}
+{% endblock %}

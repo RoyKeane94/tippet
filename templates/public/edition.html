@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block content %}
+<p class="eyebrow"><a href="{% url 'five' %}">{% include "includes/icon.html" with icon="back" %} The Tippet Five</a>{% if preview %} · Editorial preview{% endif %}</p>
+<header class="detail-header">
+<h1>{{ edition.contributor.name }}</h1>
+<p class="metadata">{{ edition.contributor.profession }}{% if edition.contributor.is_example %} · Fictional example{% endif %}{% if edition.publication_date %} · <time datetime="{{ edition.publication_date|date:'c' }}">{{ edition.publication_date|date:"j M Y" }}</time>{% endif %}</p>
+</header>
+<div class="edition-bio">{{ edition.contributor.biography|linebreaks }}
+{% if edition.contributor.website_url %}<a href="{{ edition.contributor.website_url }}" rel="noopener">Website {% include "includes/icon.html" with icon="external" %}</a>{% endif %}</div>
+{% if edition.introduction %}<div class="intro">{{ edition.introduction|linebreaks }}</div>{% endif %}
+{% include "includes/selections.html" %}
+{% if not preview %}
+<div class="detail-actions">{% include "includes/copy.html" with value=site_url|add:request.path %}</div>
+{% if previous or next %}<nav class="adjacent" aria-label="More editions">
+{% if previous %}<a href="{{ previous.get_absolute_url }}"><span class="metadata">Previous edition</span>{{ previous.contributor.name }}</a>{% endif %}
+{% if next %}<a href="{{ next.get_absolute_url }}"><span class="metadata">Next edition</span>{{ next.contributor.name }}</a>{% endif %}
+</nav>{% endif %}
+<div class="editorial-invite"><p>What would your five be?</p>
+{% if request.user.is_authenticated %}<a href="{% url 'manage-favourites' %}">Choose your five {% include "includes/icon.html" with icon="arrow" %}</a>
+{% elif registration_open %}<a href="{% url 'signup' %}">Create your own Tippet page {% include "includes/icon.html" with icon="arrow" %}</a>
+{% else %}<a href="{% url 'example' %}">See an example Tippet page {% include "includes/icon.html" with icon="arrow" %}</a>{% endif %}
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,237 @@
+"use strict";
+
+const captureKey = "tippet.capture";
+
+function openTippetCapture(endpoint) {
+  const selection = String(window.getSelection() || "").slice(0, 12000);
+  const data = new URLSearchParams({
+    quotation: selection,
+    source_title: document.title.slice(0, 300),
+    source_url: location.href.slice(0, 2000),
+  });
+  if (!["http:", "https:"].includes(location.protocol)) return false;
+  window.open(endpoint + "#" + data, "_blank", "noopener,noreferrer");
+  return Boolean(selection.trim());
+}
+
+function tippetBookmarklet(endpoint) {
+  const id = "tippet-capture-button";
+  let button = document.getElementById(id);
+  if (!button) {
+    button = document.createElement("button");
+    button.id = id;
+    button.type = "button";
+    button.title = "Save the selected passage to Tippet";
+    button.textContent = "Tippet";
+    button.setAttribute("aria-label", "Save selection to Tippet");
+    Object.assign(button.style, {
+      position: "fixed",
+      right: "1rem",
+      bottom: "1rem",
+      zIndex: "2147483646",
+      margin: "0",
+      padding: ".55rem .85rem",
+      border: "1px solid #3a3d44",
+      borderRadius: ".3rem",
+      font: '600 .82rem/1.2 system-ui, -apple-system, "Segoe UI", sans-serif',
+      color: "#f7f7f8",
+      background: "#17181b",
+      cursor: "pointer",
+      boxShadow: "0 4px 18px #17181b33",
+    });
+    const toast = document.createElement("div");
+    toast.hidden = true;
+    toast.setAttribute("role", "status");
+    Object.assign(toast.style, {
+      position: "fixed",
+      right: "1rem",
+      bottom: "3.35rem",
+      zIndex: "2147483646",
+      maxWidth: "14rem",
+      padding: ".45rem .65rem",
+      borderRadius: ".25rem",
+      font: '500 .78rem/1.35 system-ui, -apple-system, "Segoe UI", sans-serif',
+      color: "#f7f7f8",
+      background: "#3a3d44",
+      boxShadow: "0 4px 18px #17181b33",
+    });
+    document.documentElement.append(toast, button);
+    button.addEventListener("click", () => {
+      if (!openTippetCapture(endpoint)) {
+        toast.textContent = "Select a passage on the page, then press Tippet.";
+        toast.hidden = false;
+        clearTimeout(toast._tippetTimer);
+        toast._tippetTimer = setTimeout(() => { toast.hidden = true; }, 2400);
+      }
+    });
+  }
+  return openTippetCapture(endpoint);
+}
+
+const bookmarklet = document.querySelector("[data-bookmarklet]");
+if (bookmarklet) {
+  bookmarklet.href = "javascript:(" + tippetBookmarklet.toString() + ")(" +
+    JSON.stringify(bookmarklet.dataset.captureUrl) + ");void 0";
+}
+
+const bridge = document.querySelector("[data-capture-bridge]");
+if (bridge) {
+  const fragment = location.hash.slice(1);
+  history.replaceState(null, "", location.pathname);
+  if (fragment) {
+    try {
+      sessionStorage.setItem(captureKey, JSON.stringify({ fragment, expires: Date.now() + 900000 }));
+    } catch {
+      // The capture form still supports manual entry when storage is unavailable.
+    }
+  }
+  location.replace(bridge.dataset.destination);
+}
+
+const highlight = document.querySelector("[data-highlight-form]");
+if (highlight) {
+  const source = highlight.elements.source_url;
+  const status = highlight.querySelector("[data-metadata-status]");
+  const note = highlight.elements.observation;
+  const sourceDetails = highlight.querySelector("[data-source-details]");
+  const privateAction = highlight.querySelector("[data-shortcut-private]");
+  let quickCapture = false;
+  let request;
+  let timer;
+
+  async function retrieveMetadata() {
+    if (request) request.abort();
+    const url = source.value.trim();
+    status.textContent = "";
+    if (!url) return;
+    if (!/^https?:\/\//i.test(url)) return;
+    const current = new AbortController();
+    request = current;
+    status.textContent = "Looking up the source…";
+    try {
+      const response = await fetch(highlight.dataset.metadataUrl, {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "X-CSRFToken": highlight.elements.csrfmiddlewaretoken.value },
+        body: new URLSearchParams({ source_url: url }),
+        signal: current.signal,
+      });
+      const data = response.ok ? await response.json() : {};
+      if (current.signal.aborted || source.value.trim() !== url) return;
+      let found = false;
+      for (const key of ["title", "author", "publication"]) {
+        const field = highlight.elements["source_" + key];
+        if (typeof data[key] === "string" && data[key]) {
+          found = true;
+          if (!field.value && !field.dataset.touched) {
+            field.value = data[key];
+            field.dataset.autofilled = data[key];
+          }
+        }
+      }
+      status.textContent = found ? "" : "Source details are unavailable. You can enter them yourself.";
+    } catch (error) {
+      if (error.name !== "AbortError") status.textContent = "Source details are unavailable. You can enter them yourself.";
+    }
+  }
+
+  for (const key of ["title", "author", "publication"]) {
+    const field = highlight.elements["source_" + key];
+    field.addEventListener("input", () => { field.dataset.touched = "true"; });
+  }
+  source.addEventListener("input", () => {
+    if (request) request.abort();
+    status.textContent = "";
+    for (const key of ["title", "author", "publication"]) {
+      const field = highlight.elements["source_" + key];
+      if (!field.dataset.touched && field.value === field.dataset.autofilled) field.value = "";
+      delete field.dataset.autofilled;
+    }
+    clearTimeout(timer);
+    timer = setTimeout(retrieveMetadata, 550);
+  });
+  sourceDetails.addEventListener("invalid", () => { sourceDetails.open = true; }, true);
+  highlight.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter" || event.isComposing) return;
+    const shortcut = event.metaKey || event.ctrlKey;
+    const quickSave = quickCapture && event.target === note && !event.shiftKey && !event.altKey;
+    if (!shortcut && !quickSave) return;
+
+    event.preventDefault();
+    if (!event.repeat) {
+      const action = shortcut && event.shiftKey ? highlight.querySelector("[data-shortcut-publish]") : privateAction;
+      highlight.requestSubmit(action);
+    }
+  });
+
+  if (highlight.hasAttribute("data-capture-target")) {
+    try {
+      const stored = sessionStorage.getItem(captureKey);
+      sessionStorage.removeItem(captureKey);
+      const data = stored && JSON.parse(stored);
+      if (data && data.expires > Date.now()) {
+        const fields = new URLSearchParams(data.fragment);
+        for (const [name, limit] of [["quotation", 12000], ["source_title", 300], ["source_url", 2000]]) {
+          if (!highlight.elements[name].value) highlight.elements[name].value = (fields.get(name) || "").slice(0, limit);
+        }
+        if (highlight.elements.quotation.value.trim()) {
+          quickCapture = true;
+          const hint = highlight.querySelector("[data-quick-capture-hint]");
+          hint.hidden = false;
+          note.setAttribute("aria-describedby", hint.id);
+          note.setAttribute("enterkeyhint", "done");
+          sourceDetails.open = false;
+          note.focus();
+        } else {
+          highlight.elements.quotation.focus();
+        }
+        if (source.value) retrieveMetadata();
+      }
+    } catch {
+      // Manual entry remains available.
+    }
+  }
+}
+
+for (const button of document.querySelectorAll("[data-copy]")) {
+  button.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(button.dataset.copy);
+      button.textContent = "Copied";
+      setTimeout(() => { button.textContent = "Copy link"; }, 1800);
+    } catch {
+      window.prompt("Copy this link", button.dataset.copy);
+    }
+  });
+}
+
+const favourites = document.querySelector("[data-favourites]");
+if (favourites) {
+  const rows = Array.from(favourites.querySelectorAll("[data-favourite-row]"));
+  favourites.addEventListener("click", (event) => {
+    const action = event.target.closest("[data-move]");
+    if (!action) return;
+    const current = rows.indexOf(action.closest("[data-favourite-row]"));
+    const target = current + Number(action.dataset.move);
+    const a = rows[current].querySelectorAll("input, textarea");
+    const b = rows[target].querySelectorAll("input, textarea");
+    for (let index = 0; index < a.length; index++) {
+      [a[index].value, b[index].value] = [b[index].value, a[index].value];
+    }
+    const focus = rows[target].querySelector("[data-move='" + action.dataset.move + "']") || b[0];
+    focus.focus();
+    favourites.querySelector("[data-order-status]").textContent =
+      "Selection " + (current + 1) + " moved to position " + (target + 1) + ".";
+  });
+}
+
+const showPasswords = document.querySelector("[data-show-passwords]");
+if (showPasswords) {
+  const fields = showPasswords.getAttribute("aria-controls").split(" ").map(id => document.getElementById(id));
+  showPasswords.hidden = false;
+  showPasswords.addEventListener("click", () => {
+    const visible = showPasswords.getAttribute("aria-pressed") === "true";
+    for (const field of fields) field.type = visible ? "password" : "text";
+    showPasswords.setAttribute("aria-pressed", String(!visible));
+  });
+}

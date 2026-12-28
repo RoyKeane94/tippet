@@ -1,0 +1,6 @@
+{% extends "private/base.html" %}
+{% block content %}
+<h1>Delete account</h1>
+<p class="intro">Your profile, essays, highlights and My Five will be permanently deleted.</p>
+<form class="edit-form" method="post">{% csrf_token %}{{ form.as_div }}<div class="form-actions"><button class="primary-button" type="submit">Delete account</button><a href="{% url 'settings' %}">Cancel</a></div></form>
+{% endblock %}

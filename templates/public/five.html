@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>The Tippet Five</h1>
+<div class="editorial-intro">
+<p>Ask a fly fisherman a simple question. If you could only take five flies to the river for the rest of your life, which would you choose?</p>
+<p>We’ve borrowed that question for readers.</p>
+<p><strong>Of everything you’ve ever read online, which five articles or essays would you keep for the rest of your life?</strong></p>
+<p>The Tippet Five is an ongoing collection of answers from interesting people across business, science, literature, politics and beyond.</p>
+</div>
+<ul class="contributor-index">
+{% for edition in page_obj %}
+<li class="index-row"><div><a href="{{ edition.get_absolute_url }}">{{ edition.contributor.name }}</a><p class="metadata">{{ edition.contributor.profession }}{% if edition.contributor.is_example %} · Fictional example{% endif %}</p></div><time datetime="{{ edition.publication_date|date:'c' }}">{{ edition.publication_date|date:"j M Y" }}</time></li>
+{% empty %}<li class="empty">The first edition is forthcoming.</li>{% endfor %}
+</ul>
+{% include "includes/pagination.html" %}
+{% endblock %}

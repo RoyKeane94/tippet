@@ -1,0 +1,7 @@
+{{ field.label_tag }}
+{{ field }}
+{{ field.errors }}
+{% firstof hint field.help_text as help_text %}
+{% if help_text %}
+<div class="helptext" id="{{ field.auto_id }}_helptext">{{ help_text }}</div>
+{% endif %}

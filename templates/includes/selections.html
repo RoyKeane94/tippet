@@ -1,0 +1,12 @@
+<ol class="selections">
+{% for selection in selections %}
+<li>
+<a class="selection-title" href="{{ selection.source.canonical_url }}" rel="noopener ugc">{{ selection.article_title }} {% include "includes/icon.html" with icon="external" %}</a>
+{% if selection.article_author or selection.article_publication %}
+<p class="metadata">{{ selection.article_author }}{% if selection.article_author and selection.article_publication %} · {% endif %}{{ selection.article_publication }}</p>
+{% endif %}
+{% if selection.explanation %}<div class="selection-note">{{ selection.explanation|linebreaks }}</div>{% endif %}
+{% if selection.optional_quotation %}<blockquote class="edition-quote">{{ selection.optional_quotation|linebreaks }}</blockquote>{% endif %}
+</li>
+{% endfor %}
+</ol>

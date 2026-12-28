@@ -1,0 +1,10 @@
+{% if sample %}
+<article class="signup-sample">
+  <p class="signup-sample-from">From the collection of <span class="signup-sample-owner">{{ sample.profile_name }}</span></p>
+  <blockquote class="signup-sample-quote">{{ sample.quotation|linebreaks }}</blockquote>
+  {% if sample.article_title %}<p class="signup-sample-work">{{ sample.article_title }}</p>{% endif %}
+  {% if sample.article_author %}<p class="signup-sample-author">{{ sample.article_author }}</p>{% endif %}
+  {% if sample.observation %}<p class="signup-sample-note">{{ sample.observation|linebreaks }}</p>{% endif %}
+  <p class="signup-sample-action"><a href="{{ sample.profile_url }}">View collection</a></p>
+</article>
+{% endif %}

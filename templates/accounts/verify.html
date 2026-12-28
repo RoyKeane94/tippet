@@ -1,0 +1,5 @@
+{% extends "accounts/base.html" %}
+{% block content %}
+<h1>Verify your email</h1>
+<form class="edit-form" method="post">{% csrf_token %}<button class="primary-button" type="submit">Verify email address</button></form>
+{% endblock %}
