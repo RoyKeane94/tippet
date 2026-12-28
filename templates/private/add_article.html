@@ -1,0 +1,22 @@
+{% extends "private/base.html" %}
+{% block content %}
+<div class="heading-row"><h1>{{ page_title }}</h1></div>
+<p class="intro">Paste the article URL. Tippet will fetch the title and author when it can.</p>
+<form method="post" class="edit-form" data-highlight-form data-metadata-url="{% url 'metadata' %}">
+  {% csrf_token %}
+  {{ form.non_field_errors }}
+  <p class="metadata form-feedback" aria-live="polite" data-metadata-status></p>
+  <div>{{ form.source_url.as_field_group }}</div>
+  <details class="highlight-source" data-source-details open>
+    <summary>Source details</summary>
+    <div>{{ form.source_title.as_field_group }}</div>
+    <div>{{ form.source_author.as_field_group }}</div>
+    <div>{{ form.source_publication.as_field_group }}</div>
+  </details>
+  <div class="form-actions">
+    <button class="primary-button" type="submit" name="action" value="private">Save privately</button>
+    <button class="secondary-button" type="submit" name="action" value="publish">Publish</button>
+  </div>
+</form>
+<p class="metadata"><a href="{% url 'manage-essays' %}">Cancel</a></p>
+{% endblock %}

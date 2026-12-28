@@ -4,6 +4,6 @@
 <p class="intro">This {{ kind }} will be permanently deleted.</p>
 <form method="post">{% csrf_token %}<div class="form-actions">
 <button class="primary-button" type="submit">{{ page_title }}</button>
-{% if kind == "essay" %}<a href="{% url 'manage-essays' %}">Cancel</a>{% else %}<a href="{% url 'manage-highlights' %}">Cancel</a>{% endif %}
+<a href="{% url 'manage-highlights' %}">Cancel</a>
 </div></form>
 {% endblock %}

@@ -78,7 +78,7 @@ class Attribution(models.Model):
 class Highlight(PersonalEntry, Attribution):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="highlights")
     source = models.ForeignKey(Source, null=True, blank=True, on_delete=models.PROTECT)
-    quotation = models.TextField(max_length=12_000)
+    quotation = models.TextField(max_length=12_000, blank=True)
     observation = models.TextField(max_length=12_000, blank=True)
     public_identifier = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
 

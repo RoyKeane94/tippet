@@ -3,7 +3,6 @@ from django.urls import reverse
 
 from editorial.models import EditorialEdition
 from reading.models import Highlight, UserFavouriteCollection
-from writing.models import Essay
 from .views import public_profiles
 
 
@@ -38,7 +37,6 @@ sitemaps = {
     "profiles": PublicSitemap(lambda: public_profiles().order_by("pk")),
     "reading": HighlightsIndexSitemap(lambda: public_profiles().order_by("pk")),
     "favourites": FavouritesSitemap(lambda: UserFavouriteCollection.public().select_related("user").order_by("pk")),
-    "essays": PublicSitemap(lambda: Essay.objects.public().select_related("user")),
     "highlights": PublicSitemap(lambda: Highlight.objects.public().select_related("user")),
     "editions": PublicSitemap(lambda: EditorialEdition.objects.public().select_related("contributor").order_by("-publication_date", "-pk")),
 }

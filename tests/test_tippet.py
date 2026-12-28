@@ -18,7 +18,6 @@ from editorial.models import EditorialContributor, EditorialEdition
 from reading.metadata import extract_metadata, fetch_metadata, public_address
 from reading.models import Highlight, Source, UserFavouriteCollection
 from reading.sources import find_source, normalize_url
-from writing.models import Essay
 
 User = get_user_model()
 PASSWORD = "My-decent-password-719"
@@ -95,12 +94,6 @@ class AccountTests(WebTest):
         self.owner.biography = "The public bio"
         self.owner.is_superuser = self.owner.is_staff = True
         self.owner.save()
-        public = Essay.objects.create(user=self.owner, title="Featured essay", markdown_content="A published essay",
-                                     status=Publication.PUBLIC)
-        Essay.objects.create(user=self.owner, title="Unpublished featured draft", markdown_content="Draft")
-        Essay.objects.create(user=self.other, title="Unrelated essay", markdown_content="Another essay",
-                             status=Publication.PUBLIC)
-
         featured_source = find_source("https://example.org/featured-reading")
         Highlight.objects.create(
             user=self.owner, quotation="A featured highlight", status=Publication.PUBLIC,
@@ -109,10 +102,11 @@ class AccountTests(WebTest):
         Highlight.objects.create(user=self.owner, quotation="A private featured highlight", status=Publication.PRIVATE)
         landing = self.client.get(reverse("home"))
         self.assertContains(landing, "A place for the things you underline.")
+        self.assertContains(landing, "What about everything they read online?")
+        self.assertContains(landing, "Keep the paragraph that made the article worth reading.")
+        self.assertContains(landing, "Private by default.")
         self.assertContains(landing, "A featured highlight")
         self.assertNotContains(landing, "A private featured highlight")
-        self.assertNotContains(landing, "Featured essay")
-
         response = self.client.get(reverse("home"), {"view": "essays"})
         self.assertContains(response, "Featured Writer")
         self.assertContains(response, "The public bio")
@@ -130,8 +124,6 @@ class AccountTests(WebTest):
         self.assertNotContains(response, "Example page")
         self.assertNotContains(response, "How to Get Startup Ideas")
         self.assertNotContains(response, "Featured Writer")
-        self.assertNotContains(response, "Featured essay")
-
         self.client.force_login(self.owner)
         response = self.client.get(reverse("home"))
         self.assertContains(response, "Workspace")
@@ -173,11 +165,11 @@ class AccountTests(WebTest):
         )):
             email = f"reader-{index}@example.test"
             response = self.client.post(reverse("signup"), {
-                "email": email, "username": "untrusted-address", "display_name": display_name,
-                "password1": PASSWORD, "password2": PASSWORD,
+                "email": email, "display_name": display_name, "password1": PASSWORD,
             })
-            self.assertRedirects(response, reverse("login"))
-            self.assertEqual(User.objects.get(email=email).username, expected)
+            self.assertRedirects(response, reverse("onboarding"))
+            self.assertEqual(User.objects.get(email=email.lower()).username, expected)
+            self.client.post(reverse("logout"))
 
     def test_admin_can_create_account(self):
         self.owner.is_staff = self.owner.is_superuser = True
@@ -192,30 +184,23 @@ class AccountTests(WebTest):
 
 
 class PublishingTests(WebTest):
-    def test_essay_save_publish_rename_and_preview(self):
+    def test_add_essay_by_url_and_profile_preview_reading_list(self):
         self.client.force_login(self.owner)
+        article_url = "https://example.org/saved-article"
         response = self.client.post(reverse("new-essay"), {
-            "title": "A Draft", "markdown_content": "## Heading\n\nText[^1]\n\n[^1]: A note.", "status": "draft",
+            "source_url": article_url,
+            "source_title": "A saved article",
+            "source_author": "Saved Author",
+            "action": "private",
         })
-        entry = Essay.objects.get()
-        edit = reverse("edit-essay", args=[entry.pk])
-        self.assertRedirects(response, edit)
-        self.assertContains(self.client.get(reverse("manage-essays")), "A Draft")
-        self.assertEqual(self.client.get(entry.get_absolute_url()).status_code, 404)
-        self.assertContains(self.client.get(reverse("preview-essay", args=[entry.pk])), "A note.")
-        url = entry.get_absolute_url()
-        self.assertRedirects(self.client.post(edit, {
-            "title": "Published essay", "markdown_content": "New **body**", "status": "public",
-        }), edit)
-        entry.refresh_from_db()
-        self.assertEqual(entry.get_absolute_url(), url)
-        response = Client().get(url)
-        self.assertContains(response, "<strong>body</strong>", html=True)
-        self.assertContains(response, "Published essay")
-        self.assertContains(response, 'property="og:title"')
-        self.owner.is_profile_public = False
-        self.owner.save()
-        self.assertEqual(Client().get(url).status_code, 404)
+        self.assertRedirects(response, reverse("manage-essays"))
+        entry = Highlight.objects.get(user=self.owner, source__canonical_url=normalize_url(article_url))
+        self.assertEqual(entry.quotation, "")
+        self.assertContains(self.client.get(reverse("manage-essays")), "A saved article")
+        self.assertContains(self.client.get(reverse("article", args=[entry.source.pk])), "A saved article")
+        duplicate = self.client.post(reverse("new-essay"), {"source_url": article_url, "action": "private"})
+        self.assertContains(duplicate, "already in your collection")
+        self.assertEqual(Highlight.objects.filter(user=self.owner, source=entry.source).count(), 1)
         reading_source = find_source("https://example.org/published-reading")
         Highlight.objects.create(
             user=self.owner, quotation="A passage worth keeping", status=Publication.PUBLIC,
@@ -284,23 +269,14 @@ class PublishingTests(WebTest):
         self.assertContains(self.client.get(reverse("export")), "Second title")
 
     def test_rss_and_sitemap_contain_only_public_items(self):
-        public = Essay.objects.create(user=self.owner, title="A readable thought", markdown_content="Public text", status=Publication.PUBLIC)
-        draft = Essay.objects.create(user=self.owner, title="Secret essay", markdown_content="Sensitive draft")
-        hidden = Essay.objects.create(user=self.other, title="Hidden essay", markdown_content="Hidden profile", status=Publication.PUBLIC)
         highlight = Highlight.objects.create(user=self.owner, quotation="Open passage", status=Publication.PUBLIC)
         Highlight.objects.create(user=self.owner, quotation="Secret passage", status=Publication.PRIVATE)
         feed = self.client.get(reverse("profile-feed", args=["tom"]))
         self.assertContains(feed, highlight.quotation)
-        self.assertNotContains(feed, public.title)
-        self.assertNotContains(feed, draft.title)
         self.assertNotContains(feed, "Secret passage")
         self.assertEqual(self.client.get(reverse("profile-feed", args=["jo"])).status_code, 404)
-        self.assertContains(self.client.get("/sitemap.xml"), "sitemap-essays.xml")
-        sitemap = self.client.get("/sitemap-essays.xml")
-        self.assertContains(sitemap, public.get_absolute_url())
-        self.assertNotContains(sitemap, draft.get_absolute_url())
-        self.assertNotContains(sitemap, hidden.get_absolute_url())
         self.assertContains(self.client.get("/sitemap-highlights.xml"), highlight.get_absolute_url())
+        self.assertNotContains(self.client.get("/sitemap.xml"), "sitemap-essays.xml")
 
 
 def favourite_payload(urls, status):
@@ -506,8 +482,8 @@ class SeedTests(TestCase):
         call_command("seed_dev", stdout=output)
         call_command("seed_dev", stdout=output)
         example = User.objects.get(username="tom")
-        self.assertEqual(example.essays.public().count(), 10)
-        self.assertEqual(example.highlights.public().count(), 15)
+        self.assertGreaterEqual(example.highlights.public().exclude(source__isnull=True).count(), 7)
+        self.assertEqual(example.highlights.public().count(), 22)
         self.assertEqual(example.favourites.selections.count(), 5)
         self.assertEqual(EditorialEdition.objects.public().filter(contributor__is_example=True).count(), 3)
         self.assertFalse(example.has_usable_password())

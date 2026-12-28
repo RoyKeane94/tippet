@@ -83,7 +83,10 @@ a, p, li, h1, h2 { overflow-wrap: anywhere; }
 .skip-link { position: absolute; inset: .5rem auto auto .5rem; padding: .5rem; background: var(--white); z-index: 2; }
 .brand, .workspace-top, .heading-row { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-m); }
 .brand { margin-bottom: var(--space-xl); }
-.brand nav { display: flex; gap: var(--space-m); color: var(--secondary); font-size: var(--nav); }
+.brand nav { display: flex; align-items: baseline; gap: var(--space-m); color: var(--secondary); font-size: var(--nav); }
+.brand nav .workspace-link { color: var(--hover); font-weight: 500; }
+.brand nav .workspace-preview-link { color: var(--secondary); }
+.brand nav .workspace-preview-link:hover { color: var(--hover); }
 .wordmark { font-weight: 650; letter-spacing: -.035em; }
 .form-actions, .detail-actions { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-m); }
 
@@ -157,7 +160,6 @@ a, p, li, h1, h2 { overflow-wrap: anywhere; }
 .editorial-invite a:hover { color: var(--hover); }
 
 .workspace-header { margin-bottom: 2.5rem; }
-.workspace-preview { display: flex; justify-content: flex-end; margin: -.85rem 0 .35rem; }
 .workspace-tabs { margin-top: 1.1rem; gap: 1.1rem; }
 .primary-button, .secondary-button, .text-button {
   cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: .35rem;
@@ -181,6 +183,25 @@ input[type=checkbox] { accent-color: var(--text); width: 1rem; height: 1rem; mar
 .errorlist { color: var(--error); }
 .messages { margin-bottom: var(--space-m); color: var(--secondary); }
 .form-feedback:empty { display: none; }
+.metadata-fetching {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  color: var(--secondary);
+}
+.metadata-fetching::before {
+  content: "";
+  width: .85rem;
+  height: .85rem;
+  border: 2px solid var(--input-border);
+  border-top-color: var(--secondary);
+  border-radius: 50%;
+  animation: metadata-spin .7s linear infinite;
+}
+@keyframes metadata-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .metadata-fetching::before { animation: none; border-top-color: var(--input-border); opacity: .75; }
+}
 .form-actions { margin-top: .45rem; }
 .shortcuts { margin-top: var(--space-s); }
 .search { display: flex; gap: var(--space-s); align-items: center; margin-top: var(--space-m); }
@@ -320,8 +341,28 @@ input[type=checkbox] { accent-color: var(--text); width: 1rem; height: 1rem; mar
   text-underline-offset: .2em;
 }
 .landing-intro > h1 { font-size: clamp(1.26rem, 4.9vw, 1.55rem); }
-.landing-intro > p { max-width: 30rem; margin-top: .375rem; color: var(--secondary); }
+.landing-intro > p {
+  max-width: 30rem;
+  margin-top: .55rem;
+  color: var(--secondary);
+}
+.landing-intro > .landing-lead + .landing-lead { margin-top: .2rem; }
+.landing-summary { margin-top: .85rem; }
 .landing-guide { margin-top: 2rem; }
+.landing-cta {
+  max-width: 30rem;
+  margin-top: 1.75rem;
+  color: var(--secondary);
+  font-size: var(--nav);
+}
+.landing-cta a {
+  color: var(--text);
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+  text-decoration-color: var(--input-border);
+}
+.landing-cta a:hover { color: var(--hover); text-decoration-color: currentColor; }
 .landing-guide h2 { font-size: 1.08rem; }
 .landing-guide dl {
   display: grid;

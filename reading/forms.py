@@ -1,5 +1,6 @@
 from django import forms
 from django.contrib.auth import get_user_model
+from django.core.exceptions import ValidationError
 from django.db import transaction
 
 from core.models import Publication
@@ -15,6 +16,28 @@ class SourceURLField(forms.URLField):
     def clean(self, value):
         value = super().clean(value)
         return normalize_url(value) if value else ""
+
+
+class ArticleForm(forms.Form):
+    source_url = SourceURLField(label="Article URL")
+    source_title = forms.CharField(label="Title", max_length=300, required=False)
+    source_author = forms.CharField(label="Original author", max_length=200, required=False)
+    source_publication = forms.CharField(label="Publication", max_length=200, required=False)
+
+    @transaction.atomic
+    def save_for(self, user, status):
+        source = find_source(self.cleaned_data["source_url"])
+        if Highlight.objects.filter(user=user, source=source).exists():
+            raise ValidationError("That article is already in your collection.")
+        return Highlight.objects.create(
+            user=user,
+            source=source,
+            quotation="",
+            source_title=self.cleaned_data["source_title"],
+            source_author=self.cleaned_data["source_author"],
+            source_publication=self.cleaned_data["source_publication"],
+            status=status,
+        )
 
 
 class HighlightForm(forms.ModelForm):

@@ -5,13 +5,12 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
 from accounts.models import User
-from core.examples import ARTICLES, BIOGRAPHY, ESSAYS, HIGHLIGHTS, NAME, date
+from core.examples import ARTICLES, ATTRIBUTED_HIGHLIGHTS, BIOGRAPHY, HIGHLIGHTS, NAME, date
 from core.models import Publication
 from core.publication import prepare_edition, validate_selection
 from editorial.models import EditorialContributor, EditorialEdition, EditorialSelection
 from reading.models import Highlight, UserFavourite, UserFavouriteCollection
 from reading.sources import find_source
-from writing.models import Essay
 
 CONTRIBUTORS = [
     ("Eleanor Vale", "Fictional essayist", "Eleanor is an invented contributor who writes about everyday objects and their histories.",
@@ -65,9 +64,18 @@ class Command(BaseCommand):
             user.set_unusable_password()
         user.save(update_fields=["password"])
 
-        for title, month, day, content in ESSAYS:
-            Essay.objects.create(user=user, title=title, markdown_content=content,
-                                 status=Publication.PUBLIC, published_at=date(month, day))
+        for saved, (title, author, publication, url, _) in enumerate(ARTICLES, 1):
+            source = find_source(url)
+            Highlight.objects.create(
+                user=user, source=source, quotation="", source_title=title, source_author=author,
+                source_publication=publication, status=Publication.PUBLIC, published_at=date(12, 27 - saved),
+            )
+        for saved, (_, title, author, url, _) in enumerate(ATTRIBUTED_HIGHLIGHTS, 1):
+            source = find_source(url)
+            Highlight.objects.create(
+                user=user, source=source, quotation="", source_title=title, source_author=author,
+                status=Publication.PUBLIC, published_at=date(12, 20 - saved),
+            )
         for offset, (quotation, title, author, observation) in enumerate(HIGHLIGHTS):
             saved = date(12, 22 - offset)
             highlight = Highlight.objects.create(

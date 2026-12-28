@@ -13,12 +13,13 @@
 <ul class="manage-list">
 {% for entry in page_obj %}
 {% if tab == "essays" %}
-{% url 'edit-essay' entry.pk as edit_url %}{% url 'preview-essay' entry.pk as preview_url %}
+<li><div class="index-row"><a href="{% url 'article' entry.source.pk %}">{{ entry.article_title }}</a><span class="metadata">{{ entry.get_status_display }}</span></div>
+<div class="manage-entry-actions">{% if entry.status == 'public' and request.user.is_profile_public %}<a href="{% url 'article' entry.source.pk %}">View</a>{% endif %}</div></li>
 {% else %}
 {% url 'edit-highlight' entry.pk as edit_url %}{% url 'preview-highlight' entry.pk as preview_url %}
-{% endif %}
-<li><div class="index-row"><a href="{{ edit_url }}">{% if tab == 'essays' %}{{ entry.title }}{% else %}{{ entry.article_title|default:entry.quotation|truncatechars:110 }}{% endif %}</a><span class="metadata">{{ entry.get_status_display }}</span></div>
+<li><div class="index-row"><a href="{{ edit_url }}">{{ entry.article_title|default:entry.quotation|truncatechars:110 }}</a><span class="metadata">{{ entry.get_status_display }}</span></div>
 <div class="manage-entry-actions"><a href="{{ preview_url }}">Preview</a>{% if entry.status == 'public' and request.user.is_profile_public %}{% include "includes/copy.html" with value=site_url|add:entry.get_absolute_url %}{% endif %}</div></li>
+{% endif %}
 {% empty %}<li class="empty">{% if query %}No matches.{% else %}Every collection starts somewhere.{% endif %}</li>{% endfor %}
 </ul>
 {% include "includes/pagination.html" %}

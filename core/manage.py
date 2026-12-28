@@ -9,21 +9,23 @@ from django.utils.decorators import method_decorator
 from django.views import View
 from django.views.decorators.http import require_POST
 
-from reading.forms import CollectionForm, FavouriteFormSet, HighlightForm, save_collection
+from core.models import Publication
+from core.views import filter_reading_list, reading_list_entries
+from reading.forms import ArticleForm, CollectionForm, FavouriteFormSet, HighlightForm, save_collection
 from reading.metadata import fetch_metadata
 from reading.models import Highlight, UserFavouriteCollection
 from reading.sources import normalize_url
-from writing.forms import EssayForm
-from writing.models import Essay
-from .markdown import render_markdown
-from .models import Publication
+
+
+ESSAY_SEARCH_FIELDS = (
+    "source_title", "source_author", "source_publication",
+    "source__title", "source__author", "source__publication", "source__canonical_url",
+)
 
 
 @method_decorator(login_required, name="dispatch")
-class ManageEntries(View):
-    model = Essay
+class ManageEssays(View):
     tab = "essays"
-    search_fields = ("title", "markdown_content")
 
     def get(self, request):
         return self.render_list(request, "", request.GET.get("page"))
@@ -33,38 +35,84 @@ class ManageEntries(View):
         return self.render_list(request, query, request.POST.get("page"))
 
     def render_list(self, request, query, page):
-        entries = self.model.objects.filter(user=request.user).order_by("-updated_at", "-pk")
-        if self.model is Highlight:
-            entries = entries.select_related("source")
+        entries = filter_reading_list(
+            reading_list_entries(request.user, workspace=True),
+            query,
+            ESSAY_SEARCH_FIELDS,
+        )
+        return render(request, "private/list.html", {
+            "tab": self.tab,
+            "page_title": "Essays",
+            "page_obj": Paginator(entries, 25).get_page(page),
+            "query": query,
+        })
+
+
+@method_decorator(login_required, name="dispatch")
+class ManageHighlights(View):
+    tab = "highlights"
+    search_fields = ("quotation", "observation", "source_title", "source_author", "source_publication",
+                     "source__title", "source__author", "source__publication", "source__canonical_url")
+
+    def get(self, request):
+        return self.render_list(request, "", request.GET.get("page"))
+
+    def post(self, request):
+        query = request.POST.get("q", "").strip()[:200]
+        return self.render_list(request, query, request.POST.get("page"))
+
+    def render_list(self, request, query, page):
+        entries = Highlight.objects.filter(user=request.user).select_related("source").order_by("-updated_at", "-pk")
         if query:
             criterion = Q()
             for field in self.search_fields:
                 criterion |= Q(**{f"{field}__icontains": query})
             entries = entries.filter(criterion)
         return render(request, "private/list.html", {
-            "tab": self.tab, "page_title": self.tab.capitalize(),
-            "page_obj": Paginator(entries, 25).get_page(page), "query": query,
+            "tab": self.tab,
+            "page_title": "Highlights",
+            "page_obj": Paginator(entries, 25).get_page(page),
+            "query": query,
         })
 
 
-class ManageHighlights(ManageEntries):
-    model = Highlight
-    tab = "highlights"
-    search_fields = ("quotation", "observation", "source_title", "source_author", "source_publication",
-                     "source__title", "source__author", "source__publication", "source__canonical_url")
+@method_decorator(login_required, name="dispatch")
+class AddEssay(View):
+    tab = "essays"
+
+    def show(self, request, form):
+        return render(request, "private/add_article.html", {
+            "form": form,
+            "tab": self.tab,
+            "page_title": "New essay",
+        })
+
+    def get(self, request):
+        return self.show(request, ArticleForm())
+
+    def post(self, request):
+        form = ArticleForm(request.POST)
+        if not form.is_valid():
+            return self.show(request, form)
+        status = Publication.PUBLIC if request.POST.get("action") == "publish" else Publication.PRIVATE
+        try:
+            form.save_for(request.user, status)
+        except ValidationError as error:
+            form.add_error("source_url", error.messages[0] if error.messages else str(error))
+            return self.show(request, form)
+        messages.success(request, "Article saved.")
+        return redirect("manage-essays")
 
 
 @method_decorator(login_required, name="dispatch")
-class EditEntry(View):
-    model = Essay
-    form_class = EssayForm
-    tab = "essays"
-    label = "essay"
+class EditHighlight(View):
+    model = Highlight
+    form_class = HighlightForm
+    tab = "highlights"
+    label = "highlight"
 
     def dispatch(self, request, pk=None, **kwargs):
-        items = self.model.objects.filter(user=request.user)
-        if self.model is Highlight:
-            items = items.select_related("source")
+        items = Highlight.objects.filter(user=request.user).select_related("source")
         self.entry = get_object_or_404(items, pk=pk) if pk is not None else None
         return super().dispatch(request, **kwargs)
 
@@ -81,44 +129,26 @@ class EditEntry(View):
         form = self.form_class(request.POST, instance=self.entry)
         if not form.is_valid():
             return self.show(request, form)
-        if self.model is Highlight:
-            status = Publication.PUBLIC if request.POST.get("action") == "publish" else Publication.PRIVATE
-            entry = form.save_for(request.user, status)
-        else:
-            entry = form.save(commit=False)
-            entry.user = request.user
-            entry.save()
-        messages.success(request, f"{self.label.capitalize()} saved.")
-        return redirect(f"edit-{self.label}", pk=entry.pk)
-
-
-class EditHighlight(EditEntry):
-    model = Highlight
-    form_class = HighlightForm
-    tab = "highlights"
-    label = "highlight"
+        status = Publication.PUBLIC if request.POST.get("action") == "publish" else Publication.PRIVATE
+        entry = form.save_for(request.user, status)
+        messages.success(request, "Highlight saved.")
+        return redirect("edit-highlight", pk=entry.pk)
 
 
 @login_required
 def entry_action(request, kind, pk, action):
-    model = {"essay": Essay, "highlight": Highlight}[kind]
-    entries = model.objects.filter(user=request.user)
-    if model is Highlight:
-        entries = entries.select_related("source")
+    entries = Highlight.objects.filter(user=request.user).select_related("source")
     entry = get_object_or_404(entries, pk=pk)
     if action == "delete":
         if request.method == "POST":
             entry.delete()
-            messages.success(request, f"{kind.capitalize()} deleted.")
-            return redirect("manage-essays" if kind == "essay" else "manage-highlights")
+            messages.success(request, "Highlight deleted.")
+            return redirect("manage-highlights")
         return render(request, "private/delete.html", {"kind": kind, "page_title": f"Delete {kind}"})
-    context = {
+    return render(request, "public/highlight.html", {
         "entry": entry, "profile": request.user, "preview": True,
-        "page_title": entry.title if kind == "essay" else "Highlight",
-    }
-    if kind == "essay":
-        context["body"] = render_markdown(entry.markdown_content)
-    return render(request, f"public/{kind}.html", context)
+        "page_title": "Highlight",
+    })
 
 
 @login_required

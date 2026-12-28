@@ -99,15 +99,21 @@ if (highlight) {
   let request;
   let timer;
 
+  function setMetadataStatus(loading, message = "") {
+    if (!status) return;
+    status.classList.toggle("metadata-fetching", loading);
+    status.textContent = loading ? "Fetching details" : message;
+  }
+
   async function retrieveMetadata() {
     if (request) request.abort();
     const url = source.value.trim();
-    status.textContent = "";
+    setMetadataStatus(false);
     if (!url) return;
     if (!/^https?:\/\//i.test(url)) return;
     const current = new AbortController();
     request = current;
-    status.textContent = "Looking up the source…";
+    setMetadataStatus(true);
     try {
       const response = await fetch(highlight.dataset.metadataUrl, {
         method: "POST",
@@ -129,9 +135,11 @@ if (highlight) {
           }
         }
       }
-      status.textContent = found ? "" : "Source details are unavailable. You can enter them yourself.";
+      setMetadataStatus(false, found ? "" : "Source details are unavailable. You can enter them yourself.");
     } catch (error) {
-      if (error.name !== "AbortError") status.textContent = "Source details are unavailable. You can enter them yourself.";
+      if (error.name !== "AbortError") {
+        setMetadataStatus(false, "Source details are unavailable. You can enter them yourself.");
+      }
     }
   }
 
@@ -141,7 +149,7 @@ if (highlight) {
   }
   source.addEventListener("input", () => {
     if (request) request.abort();
-    status.textContent = "";
+    setMetadataStatus(false);
     for (const key of ["title", "author", "publication"]) {
       const field = highlight.elements["source_" + key];
       if (!field.dataset.touched && field.value === field.dataset.autofilled) field.value = "";

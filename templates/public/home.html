@@ -2,11 +2,18 @@
 {% block content %}
 <header class="landing-intro">
   <h1>A place for the things you underline.</h1>
-  <p>Keep the passages you find interesting, remember where you found them and share your collection with others.</p>
+  <p class="landing-lead">You can tell quite a lot about someone by looking at their bookshelves.</p>
+  <p class="landing-lead">What about everything they read online?</p>
+  <p class="landing-summary">Tippet lets you build a personal collection of the passages, ideas and observations you've found worth keeping.</p>
 
   <section class="landing-guide" aria-labelledby="how-it-works">
     {% include "includes/feature_guide.html" %}
   </section>
+
+  <p class="landing-cta">
+    {% if registration_open %}<a href="{% url 'signup' %}">Start your collection</a>{% else %}Start your collection{% endif %}
+    <span aria-hidden="true"> · </span>Private by default.
+  </p>
 </header>
 
 {% if featured %}

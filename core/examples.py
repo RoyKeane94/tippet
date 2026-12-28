@@ -4,19 +4,6 @@ from datetime import datetime, timezone
 NAME = "Tom Barratt"
 BIOGRAPHY = "I work in private equity in London. In my spare time I build small software projects and go fly fishing."
 
-ESSAYS = [
-    ("The first ten customers", 12, 23, "Ten people are enough to tell you whether an idea has a life outside your notebook. The harder part is hearing what they actually came for.\n\nOur first conversations started with a sketch. By the third call we had stopped showing it. The questions that followed told us more than the sketch ever did.\n\n## An hour at a time\n\nI now keep the first hour after a customer conversation free. It gives me time to write down the precise words someone used, before my memory replaces them with the words I expected to hear."),
-    ("Keeping a link blog", 12, 18, "A link is an awkward unit of memory. You remember why you saved it for about a week. A single sentence beside it can make the memory last much longer.\n\nI have started keeping the sentences. Sometimes they turn out to be more valuable than the links."),
-    ("What I remember on the train home", 12, 12, "By the time the train crosses the river, most of the day has sorted itself into two or three things I can still describe clearly.\n\nI try to write those things down before opening my phone. This has proved a surprisingly good way of finding out what I paid attention to."),
-    ("The appeal of small businesses", 12, 4, "A small business is often legible in the way a larger one cannot be. After a day on the shop floor you can explain how the work gets done and who worries when it doesn't.\n\nThat clarity makes the people who run them interesting to listen to."),
-    ("How much of a book do I keep?", 11, 29, "When I revisit a book, I'm usually looking for one paragraph. The other pages did their work the first time through by getting me to that paragraph.\n\nIt feels fair to keep a record of both."),
-    ("A better question for founders", 11, 20, "I used to ask what surprised people about starting a company. These days I ask what they thought would take a week and ended up taking a year.\n\nThe second question tends to get a story you can picture."),
-    ("Doing things by hand", 11, 14, "I keep an envelope of receipts in a kitchen drawer. Adding them up by hand once a month is slower, and I notice things I would miss in an export.\n\nIt seems worth asking which kinds of slowness are doing us a service."),
-    ("The economics of a quiet pub", 11, 6, "The best hour in a pub is often the one before it gets busy. Someone behind the bar has time to tell you how the room changes over the course of a week.\n\nThat account rarely sounds like a spreadsheet, though the two describe the same business."),
-    ("On leaving the phone at home", 10, 28, "I took the long way home without a map. There was enough daylight to read the street names.\n\nI realised, three streets later than I should have, that I knew where I was."),
-    ("Reading a river", 10, 17, "On a bright morning you can see where the current changes direction by watching a leaf run through it. A small stretch of water gives you plenty to think about before you lift the rod.\n\nMost of my good days on a river begin by waiting."),
-]
-
 ARTICLES = [
     ("How to Do Great Work", "Paul Graham", "paulgraham.com", "https://www.paulgraham.com/greatwork.html", "I come back to the parts about noticing gaps and following the questions that keep returning."),
     ("A Mathematician’s Lament", "Paul Lockhart", "MAA", "https://old.maa.org/sites/default/files/pdf/devlin/LockhartsLament.pdf", "A vivid account of what happens when we teach the record of an activity without letting anyone try the activity."),

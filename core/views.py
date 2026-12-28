@@ -17,10 +17,8 @@ from django.views.decorators.http import require_http_methods, require_safe
 from accounts.models import User
 from editorial.models import EditorialEdition
 from reading.models import Highlight, Source, UserFavouriteCollection
-from writing.models import Essay
-from .examples import ESSAYS, ExampleProfile, date, example_items
+from .examples import ExampleProfile, example_items
 from .forms import ContactForm
-from .markdown import render_markdown
 from .navigation import neighbours
 
 
@@ -36,9 +34,23 @@ def publication_year_groups(entries, field):
     return [(year, list(rows)) for year, rows in groupby(entries, lambda item: localtime(getattr(item, field)).year)]
 
 
-def reading_list_entries(user, *, preview=False):
-    queryset = Highlight.objects.published() if preview else Highlight.objects.public()
-    queryset = queryset.filter(user=user, source__isnull=False).select_related("source").order_by("-published_at", "-pk")
+def reading_list_entries(user, *, workspace=False, preview=False):
+    if workspace:
+        queryset = Highlight.objects.filter(user=user, source__isnull=False)
+    elif preview:
+        queryset = Highlight.objects.filter(user=user, source__isnull=False)
+    else:
+        queryset = Highlight.objects.public().filter(user=user, source__isnull=False)
+        queryset = queryset.order_by("-published_at", "-pk")
+        seen = set()
+        entries = []
+        for highlight in queryset.select_related("source"):
+            if highlight.source_id in seen:
+                continue
+            seen.add(highlight.source_id)
+            entries.append(highlight)
+        return entries
+    queryset = queryset.select_related("source").order_by("-updated_at", "-published_at", "-pk")
     seen = set()
     entries = []
     for highlight in queryset:
@@ -47,6 +59,22 @@ def reading_list_entries(user, *, preview=False):
         seen.add(highlight.source_id)
         entries.append(highlight)
     return entries
+
+
+def filter_reading_list(entries, query, fields):
+    if not query:
+        return entries
+    lowered = query.casefold()
+    filtered = []
+    for entry in entries:
+        for field in fields:
+            value = entry
+            for part in field.split("__"):
+                value = getattr(value, part, "") if value is not None else ""
+            if lowered in str(value).casefold():
+                filtered.append(entry)
+                break
+    return filtered
 
 
 def profile_context(request, person, tab, preview=False):
@@ -146,16 +174,6 @@ def example(request, tab="essays", legacy=False):
     return render(request, "public/example.html", example_context(tab))
 
 
-def example_essay(request, number):
-    if not 1 <= number <= len(ESSAYS):
-        raise Http404
-    title, month, day, content = ESSAYS[number - 1]
-    return render(request, "public/essay.html", {
-        "example": True, "profile": ExampleProfile(), "entry": {"title": title, "published_at": date(month, day)},
-        "page_title": title, "body": render_markdown(content),
-    })
-
-
 def profile(request, username, tab="essays"):
     person = get_object_or_404(public_profiles(), username=username)
     return render(request, "public/profile.html", profile_context(request, person, tab))
@@ -164,17 +182,6 @@ def profile(request, username, tab="essays"):
 @login_required
 def preview_profile(request, tab="essays"):
     return render(request, "public/profile.html", profile_context(request, request.user, tab, preview=True))
-
-
-def essay(request, username, slug):
-    entries = Essay.objects.public().select_related("user").filter(user__username=username)
-    entry = get_object_or_404(entries, slug=slug)
-    return render(request, "public/essay.html", {
-        "entry": entry, "profile": entry.user, "body": render_markdown(entry.markdown_content),
-        "page_title": f"{entry.title} · {entry.user.display_name}",
-        "description": summary(entry.markdown_content, entry.title),
-        **neighbours(entries, entry, "published_at"),
-    })
 
 
 def article(request, pk):
@@ -258,7 +265,6 @@ def export(request):
         "profile": {key: getattr(user, key) for key in (
             "email", "username", "display_name", "biography", "website_url", "social_url", "is_profile_public", "date_joined",
         )},
-        "essays": list(user.essays.values("title", "slug", "markdown_content", "status", "created_at", "updated_at", "published_at")),
         "highlights": [{
             "source": attribution(item), **{key: getattr(item, key) for key in (
                 "quotation", "observation", "status", "public_identifier", "created_at", "updated_at", "published_at",

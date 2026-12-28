@@ -2,9 +2,8 @@
 {% block content %}
 <div class="heading-row"><h1>{{ page_title }}</h1>{% if entry %}<span class="metadata">{{ entry.get_status_display }}</span>{% endif %}</div>
 {% if entry and entry.status == 'public' and not request.user.is_profile_public %}<p class="metadata">Your profile is private. Visit Settings to make published entries visible.</p>{% endif %}
-<form method="post" class="edit-form" {% if kind == 'highlight' %}data-highlight-form data-metadata-url="{% url 'metadata' %}" {% if not entry %}data-capture-target{% endif %}{% endif %}>
+<form method="post" class="edit-form" data-highlight-form data-metadata-url="{% url 'metadata' %}" {% if not entry %}data-capture-target{% endif %}>
 {% csrf_token %}
-{% if kind == "highlight" %}
 {{ form.non_field_errors }}
 <div>{{ form.quotation.as_field_group }}</div>
 <div>
@@ -19,21 +18,15 @@
 <div>{{ form.source_publication.as_field_group }}</div>
 <p class="metadata form-feedback" aria-live="polite" data-metadata-status></p>
 </details>
-{% else %}
-{{ form.as_div }}
-{% endif %}
 <div class="form-actions">
-{% if kind == "highlight" %}
-<button class="{% if entry.status == 'public' %}secondary-button{% else %}primary-button{% endif %}" type="submit" name="action" value="private" data-shortcut-private>Save privately</button>
-<button class="{% if entry.status == 'public' %}primary-button{% else %}secondary-button{% endif %}" type="submit" name="action" value="publish" data-shortcut-publish>Publish</button>
-{% else %}<button class="primary-button" type="submit">Save essay</button>{% endif %}
+<button class="{% if entry and entry.status == 'public' %}secondary-button{% else %}primary-button{% endif %}" type="submit" name="action" value="private" data-shortcut-private>Save privately</button>
+<button class="{% if entry and entry.status == 'public' %}primary-button{% else %}secondary-button{% endif %}" type="submit" name="action" value="publish" data-shortcut-publish>Publish</button>
 </div>
 </form>
-{% if kind == "highlight" %}<p class="metadata shortcuts">Ctrl or ⌘ + Enter saves privately. Add Shift to publish.</p>{% endif %}
+<p class="metadata shortcuts">Ctrl or ⌘ + Enter saves privately. Add Shift to publish.</p>
 {% if entry %}
 <div class="detail-actions">
-{% if kind == "essay" %}<a href="{% url 'preview-essay' entry.pk %}">Preview</a><a href="{% url 'delete-essay' entry.pk %}">Delete essay</a>
-{% else %}<a href="{% url 'preview-highlight' entry.pk %}">Preview</a><a href="{% url 'delete-highlight' entry.pk %}">Delete highlight</a>{% endif %}
+<a href="{% url 'preview-highlight' entry.pk %}">Preview</a><a href="{% url 'delete-highlight' entry.pk %}">Delete highlight</a>
 {% if entry.status == 'public' and request.user.is_profile_public %}{% include "includes/copy.html" with value=site_url|add:entry.get_absolute_url %}{% endif %}
 </div>
 {% endif %}
