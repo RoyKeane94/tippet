@@ -7,7 +7,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.tokens import PasswordResetTokenGenerator
 from django.db import IntegrityError
 from django.core.mail import send_mail
-from django.http import Http404
+from django.http import Http404, JsonResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils.encoding import force_bytes, force_str
@@ -100,6 +100,12 @@ def resend(request):
 def profile_visibility(request):
     public = request.POST.get("is_profile_public") == "true"
     User.objects.filter(pk=request.user.pk).update(is_profile_public=public)
+    request.user.is_profile_public = public
+    if request.headers.get("X-Requested-With") == "XMLHttpRequest":
+        return JsonResponse({
+            "is_profile_public": public,
+            "share_url": request.build_absolute_uri(request.user.get_absolute_url()) if public else "",
+        })
     messages.success(request, "Your profile is public." if public else "Your profile is now private.")
     next_url = request.POST.get("next")
     if next_url and next_url.startswith("/") and not next_url.startswith("//"):

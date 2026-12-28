@@ -77,14 +77,64 @@ def filter_reading_list(entries, query, fields):
     return filtered
 
 
-def profile_context(request, person, tab, preview=False):
-    favourites = UserFavouriteCollection.objects
-    visible_favourites = favourites.published() if preview else favourites.public()
-    collection = UserFavouriteCollection.complete(visible_favourites.filter(user=person)).first()
+def visible_profile_tabs(person, preview=False):
+    if preview:
+        tabs = ["essays", "highlights"]
+        if UserFavouriteCollection.objects.filter(user=person).exists():
+            tabs.append("favourites")
+        return tabs
+    tabs = []
+    if reading_list_entries(person):
+        tabs.append("essays")
+    if Highlight.objects.public().filter(user=person).exists():
+        tabs.append("highlights")
+    if UserFavouriteCollection.complete(UserFavouriteCollection.public().filter(user=person)).exists():
+        tabs.append("favourites")
+    return tabs
+
+
+def profile_favourites(person, preview=False):
+    queryset = UserFavouriteCollection.objects.filter(user=person)
+    if preview:
+        return queryset.first()
+    return UserFavouriteCollection.complete(queryset.public()).first()
+
+
+def profile_tab_url(person, tab, preview=False):
+    if preview:
+        return reverse("preview-profile" if tab == "essays" else f"preview-{tab}")
+    if tab == "essays":
+        return reverse("profile", args=[person.username])
+    return reverse(f"profile-{tab}", args=[person.username])
+
+
+def render_profile(request, person, tab, preview=False):
+    if tab not in {"essays", "highlights", "favourites"}:
+        raise Http404
+    visible = visible_profile_tabs(person, preview=preview)
+    if tab not in visible:
+        if not visible:
+            if not preview:
+                raise Http404
+            tab = "essays"
+        else:
+            return redirect(profile_tab_url(person, visible[0], preview=preview))
+    context = profile_context(request, person, tab, preview=preview, visible_tabs=visible)
+    return render(request, "public/profile.html", context)
+
+
+def profile_context(request, person, tab, preview=False, visible_tabs=None):
+    collection = profile_favourites(person, preview=preview)
+    visible_tabs = visible_tabs or visible_profile_tabs(person, preview=preview)
     context = {
-        "profile": person, "tab": tab, "show_favourites": collection is not None, "preview": preview,
-        "page_title": f"{person.display_name}'s collection",
-        "description": summary(person.biography, f"Highlights and reading from {person.display_name}'s collection."),
+        "profile": person,
+        "tab": tab,
+        "visible_tabs": visible_tabs,
+        "show_favourites": "favourites" in visible_tabs,
+        "preview": preview,
+        "public_profile": not preview,
+        "page_title": person.display_name,
+        "description": summary(person.biography, f"Reading from {person.display_name}."),
         "share_url": request.build_absolute_uri(person.get_absolute_url()),
     }
     if tab == "favourites":
@@ -110,7 +160,8 @@ def example_context(tab, *, limit=None):
     items = example_items(tab)[:limit]
     return {
         "profile": ExampleProfile(), "tab": tab, "example": True,
-        "show_favourites": True, "page_title": "Example · Tippet",
+        "show_favourites": True, "visible_tabs": ["essays", "highlights", "favourites"],
+        "page_title": "Example · Tippet",
         "groups": [(2025, items)], "selections": items if tab == "favourites" else [],
     }
 
@@ -129,6 +180,7 @@ def featured_profile_context(tab="essays", *, limit=3):
     context = {
         "profile": person, "tab": tab, "url": person.get_absolute_url(),
         "show_favourites": collection is not None, "example": False,
+        "visible_tabs": visible_profile_tabs(person),
     }
     if tab == "favourites":
         selections = list(collection.selections.select_related("source"))
@@ -176,12 +228,12 @@ def example(request, tab="essays", legacy=False):
 
 def profile(request, username, tab="essays"):
     person = get_object_or_404(public_profiles(), username=username)
-    return render(request, "public/profile.html", profile_context(request, person, tab))
+    return render_profile(request, person, tab)
 
 
 @login_required
 def preview_profile(request, tab="essays"):
-    return render(request, "public/profile.html", profile_context(request, request.user, tab, preview=True))
+    return render_profile(request, request.user, tab, preview=True)
 
 
 def article(request, pk):
@@ -263,7 +315,7 @@ def export(request):
     collection = UserFavouriteCollection.objects.filter(user=user).first()
     response = JsonResponse({
         "profile": {key: getattr(user, key) for key in (
-            "email", "username", "display_name", "biography", "website_url", "social_url", "is_profile_public", "date_joined",
+            "email", "username", "display_name", "biography", "website_url", "location", "social_url", "is_profile_public", "date_joined",
         )},
         "highlights": [{
             "source": attribution(item), **{key: getattr(item, key) for key in (

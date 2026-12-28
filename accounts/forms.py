@@ -67,10 +67,22 @@ class AdminAccountCreationForm(SignupForm):
 class ProfileForm(forms.ModelForm):
     class Meta:
         model = User
-        fields = ("display_name", "biography", "website_url", "social_url", "is_profile_public")
-        labels = {"is_profile_public": "Make my profile public"}
-        help_texts = {"is_profile_public": "Only published entries appear on your public page."}
-        widgets = {"biography": forms.Textarea(attrs={"rows": 4})}
+        fields = ("display_name", "biography", "website_url", "location", "social_url", "is_profile_public")
+        labels = {
+            "is_profile_public": "Make my profile public",
+            "location": "Location",
+            "website_url": "Website",
+        }
+        help_texts = {
+            "is_profile_public": "Only published entries appear on your public page.",
+            "biography": "Optional. Shown on your public page.",
+            "website_url": "Optional.",
+            "location": "Optional. City or region.",
+        }
+        widgets = {
+            "biography": forms.Textarea(attrs={"rows": 4}),
+            "is_profile_public": forms.CheckboxInput(attrs={"id": "profile-visibility"}),
+        }
 
 
 class DeleteAccountForm(forms.Form):

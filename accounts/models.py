@@ -4,6 +4,8 @@ from django.contrib.auth.models import AbstractUser, UserManager
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models.functions import Lower
+from urllib.parse import urlparse
+
 from django.urls import reverse
 
 RESERVED = frozenset("admin sample five login logout signup settings account dashboard api about privacy terms static media manage example health robots sitemap www mail support".split())
@@ -29,6 +31,7 @@ class User(AbstractUser):
     display_name = models.CharField(max_length=100)
     biography = models.TextField(max_length=600, blank=True)
     website_url = models.URLField(blank=True)
+    location = models.CharField(max_length=100, blank=True)
     social_url = models.URLField(blank=True)
     is_profile_public = models.BooleanField(default=True)
     email_verified = models.BooleanField(default=False)
@@ -53,3 +56,9 @@ class User(AbstractUser):
 
     def get_absolute_url(self):
         return reverse("profile", args=[self.username])
+
+    def website_label(self):
+        if not self.website_url:
+            return ""
+        host = urlparse(self.website_url).netloc or urlparse(self.website_url).path
+        return host.removeprefix("www.")

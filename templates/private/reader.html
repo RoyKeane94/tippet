@@ -4,7 +4,7 @@
 <script defer src="{% static 'js/reader.js' %}"></script>
 {% endblock %}
 {% block content %}
-<section data-reader data-account="{{ request.user.pk }}" data-article-url="{% url 'reader-article' %}">
+<section data-reader data-account="{{ request.user.pk }}" data-article-url="{% url 'reader-article' %}" data-register-url="{% url 'reader-register' %}" data-sync-url="{% url 'reader-sync' %}" data-remove-url="{% url 'reader-remove' 0 %}">
   <h1>Reader</h1>
   <form class="edit-form" data-reader-open method="post" action="{% url 'reader-article' %}">
     {% csrf_token %}
@@ -16,7 +16,7 @@
       </div>
     </div>
   </form>
-  <p class="metadata reader-storage" id="reader-storage">Articles, highlights and notes are saved in this browser.</p>
+  <p class="metadata reader-storage" id="reader-storage">Open an article to read it here. Highlights and notes save to your Tippet collection; this browser keeps a copy so you can reopen quickly.</p>
   <p class="metadata form-feedback" data-reader-status role="status"></p>
   <noscript><p>Enable JavaScript to use Reader and local storage.</p></noscript>
 
@@ -32,7 +32,7 @@
       <a data-reader-source target="_blank" rel="noopener noreferrer">Open original</a>
     </p>
     <div class="reader-toolbar">
-      <p class="metadata">Select text and press Enter to highlight.</p>
+      <p class="metadata">Select text and press Enter to save a highlight to your collection.</p>
       <button type="button" class="secondary-button" data-reader-highlight disabled>Highlight selection</button>
     </div>
     <div class="prose reader-text" data-reader-text></div>
@@ -41,7 +41,7 @@
       <ul data-reader-notes></ul>
     </section>
     <div class="detail-actions">
-      <button type="button" class="text-button" data-reader-remove>Remove saved article</button>
+      <button type="button" class="text-button" data-reader-remove>Remove from this browser</button>
     </div>
   </article>
 

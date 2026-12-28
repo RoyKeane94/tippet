@@ -201,14 +201,74 @@ if (highlight) {
   }
 }
 
+function copyButtonLabel(button) {
+  return button.dataset.copyLabel || "Copy link";
+}
+
+async function copyLink(button) {
+  try {
+    await navigator.clipboard.writeText(button.dataset.copy);
+    button.textContent = "Copied";
+    setTimeout(() => { button.textContent = copyButtonLabel(button); }, 1800);
+  } catch {
+    window.prompt("Copy this link", button.dataset.copy);
+  }
+}
+
+const sharePrivateDialog = document.querySelector("[data-share-private-dialog]");
+
 for (const button of document.querySelectorAll("[data-copy]")) {
   button.addEventListener("click", async () => {
+    if (button.dataset.copyGated === "private" && sharePrivateDialog) {
+      const toggle = sharePrivateDialog.querySelector("[data-profile-public-toggle]");
+      const enable = sharePrivateDialog.querySelector("[data-share-enable]");
+      if (toggle) toggle.checked = false;
+      if (enable) enable.disabled = true;
+      sharePrivateDialog.showModal();
+      return;
+    }
+    await copyLink(button);
+  });
+}
+
+if (sharePrivateDialog) {
+  const toggle = sharePrivateDialog.querySelector("[data-profile-public-toggle]");
+  const enable = sharePrivateDialog.querySelector("[data-share-enable]");
+  const visibilityUrl = sharePrivateDialog.querySelector("[data-visibility-url]")?.value;
+  const token = sharePrivateDialog.querySelector("[name=csrfmiddlewaretoken]")?.value;
+  const statusLink = document.querySelector(".profile-preview-status");
+  const copyButton = document.querySelector(".profile-toolbar [data-copy]");
+
+  toggle?.addEventListener("change", () => {
+    if (enable) enable.disabled = !toggle.checked;
+  });
+
+  enable?.addEventListener("click", async () => {
+    if (!toggle?.checked || !visibilityUrl || !token) return;
+    enable.disabled = true;
     try {
-      await navigator.clipboard.writeText(button.dataset.copy);
-      button.textContent = "Copied";
-      setTimeout(() => { button.textContent = "Copy link"; }, 1800);
+      const response = await fetch(visibilityUrl, {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "X-CSRFToken": token, "X-Requested-With": "XMLHttpRequest" },
+        body: new URLSearchParams({ is_profile_public: "true" }),
+      });
+      const data = response.ok ? await response.json() : {};
+      if (!response.ok || !data.is_profile_public) {
+        throw new Error();
+      }
+      if (copyButton) {
+        copyButton.dataset.copy = data.share_url;
+        delete copyButton.dataset.copyGated;
+        await copyLink(copyButton);
+      }
+      if (statusLink) {
+        statusLink.textContent = "Public";
+      }
+      sharePrivateDialog.close();
     } catch {
-      window.prompt("Copy this link", button.dataset.copy);
+      if (enable) enable.disabled = !toggle.checked;
+      window.alert("Couldn't update your profile. Try again from Settings.");
     }
   });
 }

@@ -1,1 +1,1 @@
-<button class="text-button" type="button" data-copy="{{ value }}">Copy link</button>
+<button class="text-button" type="button" data-copy="{{ value }}" data-copy-label="{% firstof label "Copy link" %}{{ suffix }}"{% if is_public is False %} data-copy-gated="private"{% endif %}>{% firstof label "Copy link" %}{{ suffix }}</button>

@@ -45,6 +45,7 @@ class ManageEssays(View):
             "page_title": "Essays",
             "page_obj": Paginator(entries, 25).get_page(page),
             "query": query,
+            "show_search": bool(reading_list_entries(request.user, workspace=True)),
         })
 
 
@@ -73,6 +74,7 @@ class ManageHighlights(View):
             "page_title": "Highlights",
             "page_obj": Paginator(entries, 25).get_page(page),
             "query": query,
+            "show_search": True,
         })
 
 

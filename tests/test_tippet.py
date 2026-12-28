@@ -208,20 +208,50 @@ class PublishingTests(WebTest):
         )
         self.assertContains(self.client.get(reverse("preview-profile")), "Published reading")
 
-    def test_preview_can_toggle_profile_visibility(self):
+    def test_profile_privacy_lives_in_settings(self):
         self.owner.is_profile_public = False
         self.owner.save()
         self.client.force_login(self.owner)
         preview = reverse("preview-profile")
-        self.assertContains(self.client.get(preview), "Make page public")
-        response = self.client.post(reverse("profile-visibility"), {
-            "is_profile_public": "true", "next": preview,
+        settings_url = reverse("settings")
+        self.assertNotContains(self.client.get(preview), "Make page public")
+        self.assertContains(self.client.get(preview), "← Workspace")
+        self.assertContains(self.client.get(preview), 'href="' + settings_url + '#profile-visibility"')
+        self.assertContains(self.client.get(preview), "Private")
+        self.assertContains(self.client.get(preview), "Copy link")
+        self.assertContains(self.client.get(preview), "data-copy-gated")
+        self.assertContains(self.client.get(preview), "Profile is private")
+        visibility_url = reverse("profile-visibility")
+        response = self.client.post(
+            visibility_url,
+            {"is_profile_public": "true"},
+            HTTP_X_REQUESTED_WITH="XMLHttpRequest",
+        )
+        self.assertEqual(response.status_code, 200)
+        data = response.json()
+        self.assertTrue(data["is_profile_public"])
+        self.assertIn(self.owner.username, data["share_url"])
+        self.assertContains(self.client.get(settings_url), "Make my profile public")
+        response = self.client.post(settings_url, {
+            "display_name": self.owner.display_name,
+            "biography": self.owner.biography,
+            "website_url": "",
+            "location": "",
+            "social_url": "",
+            "is_profile_public": "on",
         })
-        self.assertRedirects(response, preview)
+        self.assertRedirects(response, settings_url)
         self.owner.refresh_from_db()
         self.assertTrue(self.owner.is_profile_public)
-        self.assertContains(self.client.get(preview), "Make private")
+        find_source("https://example.org/public-profile")
+        Highlight.objects.create(
+            user=self.owner, quotation="A public passage", status=Publication.PUBLIC,
+            source=find_source("https://example.org/public-profile"),
+            source_title="Public reading", source_author="Author",
+        )
         self.assertContains(self.client.get(self.owner.get_absolute_url()), self.owner.display_name)
+        self.assertNotContains(self.client.get(preview), "collection")
+        self.assertContains(self.client.get(preview), "Public")
 
     def test_article_page_lists_public_savers_for_shared_url(self):
         source = find_source("https://example.org/shared-article")
@@ -251,7 +281,7 @@ class PublishingTests(WebTest):
         self.assertEqual(entry.source.canonical_url, "https://example.org/essay")
         self.assertEqual(entry.source.title, "")
         self.assertContains(self.client.post(reverse("manage-highlights"), {"q": "Private observation"}), "First title")
-        self.assertNotContains(self.client.get(reverse("profile-highlights", args=["tom"])), "Private observation")
+        self.assertEqual(self.client.get(reverse("profile-highlights", args=["tom"])).status_code, 404)
         self.client.force_login(self.other)
         for name in ("edit-highlight", "preview-highlight", "delete-highlight"):
             self.assertEqual(self.client.get(reverse(name, args=[entry.pk])).status_code, 404)
@@ -297,10 +327,11 @@ class SelectionTests(WebTest):
         self.assertFalse(UserFavouriteCollection.objects.exists())
         self.assertRedirects(self.client.post(url, favourite_payload(picks[:4], "private")), url)
         self.assertEqual(self.client.get(public_url).status_code, 404)
-        self.assertNotContains(self.client.get(self.owner.get_absolute_url()), "My Five")
+        self.assertEqual(self.client.get(self.owner.get_absolute_url()).status_code, 404)
         self.assertRedirects(self.client.post(url, favourite_payload(picks, "public")), url)
         self.assertContains(self.client.get(public_url), "My personal picks")
-        self.assertContains(self.client.get(self.owner.get_absolute_url()), "My Five")
+        self.assertRedirects(self.client.get(self.owner.get_absolute_url()), public_url)
+        self.assertContains(self.client.get(public_url), "My Five")
         self.assertRedirects(self.client.post(url, favourite_payload(list(reversed(picks)), "public")), url)
         self.assertEqual(list(UserFavouriteCollection.objects.get().selections.values_list("source__canonical_url", flat=True)), list(reversed(picks)))
         self.assertRedirects(self.client.post(url, favourite_payload(picks[:3], "private")), url)
@@ -361,6 +392,7 @@ class CaptureTests(WebTest):
         self.assertEqual(self.client.get(reverse("new-highlight")).status_code, 302)
         self.client.force_login(self.owner)
         self.assertContains(self.client.get(reverse("bookmarklet")), "data-bookmarklet")
+        self.assertContains(self.client.get(reverse("bookmarklet")), "bookmarks bar")
         self.assertContains(self.client.get(reverse("new-highlight")), "data-capture-target")
         with patch("core.manage.fetch_metadata", return_value={}):
             response = self.client.post(reverse("metadata"), {"source_url": "https://example.org/article"})
@@ -378,7 +410,7 @@ class CaptureTests(WebTest):
 
 
 class ReaderTests(WebTest):
-    def test_reader_extracts_public_article_text_without_creating_server_records(self):
+    def test_reader_extracts_public_article_text_without_touching_the_collection(self):
         source = "https://example.org/essay"
         html = """
         <html><head><title>A public essay</title><meta name="author" content="Demo Author"></head>
@@ -390,7 +422,7 @@ class ReaderTests(WebTest):
         """
         self.assertEqual(self.client.get(reverse("reader")).status_code, 302)
         self.client.force_login(self.owner)
-        self.assertContains(self.client.get(reverse("reader")), "Articles, highlights and notes are saved in this browser.")
+        self.assertContains(self.client.get(reverse("reader")), "save to your Tippet collection")
         self.assertEqual(self.client.get(reverse("reader-article")).status_code, 405)
         with patch("reading.reader.fetch_page", return_value=(source, html)):
             response = self.client.post(reverse("reader-article"), {"url": source})
@@ -405,6 +437,32 @@ class ReaderTests(WebTest):
         self.assertNotContains(response, "untrusted_script")
         self.assertFalse(Source.objects.exists())
         self.assertFalse(Highlight.objects.exists())
+
+    def test_reader_register_and_sync_highlight(self):
+        self.client.force_login(self.owner)
+        url = "https://example.org/reader-article"
+        register = self.client.post(reverse("reader-register"), {
+            "url": url, "title": "A reader article", "author": "Demo Author",
+        })
+        self.assertEqual(register.status_code, 200)
+        self.assertTrue(register.json()["created"])
+        self.assertEqual(register.status_code, 200)
+        repeat = self.client.post(reverse("reader-register"), {"url": url, "title": "A reader article"})
+        self.assertFalse(repeat.json()["created"])
+        sync = self.client.post(reverse("reader-sync"), {
+            "source_url": url,
+            "source_title": "A reader article",
+            "quotation": "A highlighted passage",
+            "observation": "A note",
+        })
+        self.assertEqual(sync.status_code, 200)
+        highlight_id = sync.json()["id"]
+        entry = Highlight.objects.get(pk=highlight_id)
+        self.assertEqual(entry.quotation, "A highlighted passage")
+        self.assertEqual(entry.observation, "A note")
+        self.assertEqual(entry.source.canonical_url, normalize_url(url))
+        self.client.post(reverse("reader-remove", args=[highlight_id]))
+        self.assertFalse(Highlight.objects.filter(pk=highlight_id).exists())
 
     def test_reader_handles_rejected_and_unavailable_urls(self):
         self.client.force_login(self.owner)

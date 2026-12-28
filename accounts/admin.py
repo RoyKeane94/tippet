@@ -14,7 +14,7 @@ class AccountAdmin(UserAdmin):
     readonly_fields = ("username", "last_login", "date_joined")
     fieldsets = (
         (None, {"fields": ("email", "username", "password")}),
-        (_("Profile"), {"fields": ("display_name", "biography", "website_url", "social_url", "is_profile_public", "email_verified")}),
+        (_("Profile"), {"fields": ("display_name", "biography", "website_url", "location", "social_url", "is_profile_public", "email_verified")}),
         (_("Permissions"), {"fields": ("is_active", "is_staff", "is_superuser", "groups", "user_permissions")}),
         (_("Dates"), {"fields": ("last_login", "date_joined")}),
     )

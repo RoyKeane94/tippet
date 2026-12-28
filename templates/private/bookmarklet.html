@@ -1,8 +1,12 @@
 {% extends "private/base.html" %}
 {% block content %}
 <h1>Save to Tippet</h1>
-<div class="intro"><p>Drag the link below to your bookmarks bar. On an article page, click it once to pin a <strong>Tippet</strong> button in the corner of that page. Select a passage and press the button to open the capture form with the text filled in. If you already have a selection when you click the bookmark, Tippet opens straight away and leaves the button behind for later saves.</p></div>
-<a class="secondary-button" data-bookmarklet data-capture-url="{{ site_url }}{% url 'capture' %}" href="{% url 'new-highlight' %}">Save to Tippet</a>
-<p class="intro short">Browsers still require one click on the bookmark (or the page button) for each save. They do not let a website register a global keyboard shortcut without an extension. The page button is the usual shortcut after that first click. On a Mac, Control+F2 can reach Chrome’s menu bar to run the bookmark from the keyboard when the bookmarks bar is hidden.</p>
-<p class="intro short">For reading and private notes that stay only in your browser, use <a href="{% url 'reader' %}">Reader</a>. If a website blocks the bookmarklet, copy the passage and its source URL into <a href="{% url 'new-highlight' %}">New highlight</a>.</p>
+<p class="intro">Drag <strong>Save to Tippet</strong> below to your browser’s bookmarks bar. (If the bar is hidden, show it from the View menu first.)</p>
+<div class="bookmarklet-install">
+  <p class="bookmarklet-hint" aria-hidden="true">Drag to bookmarks bar ↑</p>
+  <a class="bookmarklet-link" data-bookmarklet data-capture-url="{{ site_url }}{% url 'capture' %}" href="{% url 'new-highlight' %}">Save to Tippet</a>
+</div>
+<p class="intro">On an article page, click the bookmark once to pin a <strong>Tippet</strong> button in the corner. Select a passage and press the button to open the capture form with the text filled in. If you already have a selection when you click the bookmark, Tippet opens straight away and leaves the button behind for later saves.</p>
+<p class="intro short">Browsers still require one click on the bookmark (or the page button) for each save. They do not let a website register a global keyboard shortcut without an extension. On a Mac, Control+F2 can reach Chrome’s menu bar to run the bookmark from the keyboard when the bookmarks bar is hidden.</p>
+<p class="intro short">For a calm reading view with highlights saved to your collection, use <a href="{% url 'reader' %}">Reader</a>. If a website blocks the bookmarklet, copy the passage and its source URL into <a href="{% url 'new-highlight' %}">New highlight</a>.</p>
 {% endblock %}

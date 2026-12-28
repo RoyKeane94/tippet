@@ -2,8 +2,8 @@
 <a class="wordmark" href="{% url 'home' %}">Tippet</a>
 <nav aria-label="Tippet">
 {% if request.user.is_authenticated %}
-<a class="workspace-preview-link" href="{% url 'preview-profile' %}">Visitor preview {% include "includes/icon.html" with icon="external" %}</a>
-<a class="workspace-link" href="{% url 'manage-essays' %}">Workspace</a>
+{% if "/manage/preview/" not in request.path %}<a class="workspace-preview-link" href="{% url 'preview-profile' %}">Visitor preview {% include "includes/icon.html" with icon="external" %}</a>{% endif %}
+{% if "/manage/" not in request.path %}<a class="workspace-link" href="{% url 'manage-essays' %}">Workspace</a>{% endif %}
 {% else %}
 <a href="{% url 'login' %}">Sign in</a>
 {% if registration_open %}<a href="{% url 'signup' %}">Sign up</a>{% endif %}

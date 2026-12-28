@@ -18,6 +18,61 @@ if (reader) {
   let editing;
   let displayVersion = 0;
 
+  function csrfToken() {
+    return openForm.elements.csrfmiddlewaretoken.value;
+  }
+
+  async function postCollection(url, fields) {
+    const response = await fetch(url, {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "X-CSRFToken": csrfToken() },
+      body: new URLSearchParams(fields),
+    });
+    let data = {};
+    try {
+      data = await response.json();
+    } catch {
+      // Non-JSON responses are treated as failures below.
+    }
+    if (!response.ok) {
+      throw new Error(data.error || "Couldn’t save to your collection.");
+    }
+    return data;
+  }
+
+  function removeHighlightUrl(id) {
+    return reader.dataset.removeUrl.replace("/0/", "/" + id + "/");
+  }
+
+  function highlightPayload(annotation, article, extra = {}) {
+    return {
+      url: article.url,
+      source_url: article.url,
+      source_title: article.title,
+      source_author: article.byline || "",
+      quotation: annotation.quote,
+      observation: annotation.note || "",
+      ...extra,
+    };
+  }
+
+  async function registerArticle(article) {
+    return postCollection(reader.dataset.registerUrl, {
+      url: article.url,
+      title: article.title,
+      author: article.byline || "",
+    });
+  }
+
+  async function syncAnnotation(annotation, article) {
+    const fields = highlightPayload(annotation, article);
+    if (annotation.serverId) fields.id = String(annotation.serverId);
+    const data = await postCollection(reader.dataset.syncUrl, fields);
+    annotation.serverId = data.id;
+    return data;
+  }
+
   const database = new Promise((resolve, reject) => {
     const request = indexedDB.open("tippet-reader-" + reader.dataset.account, 1);
     request.onupgradeneeded = () => {
@@ -183,7 +238,12 @@ if (reader) {
       }
       if (version === displayVersion) {
         showArticle(saved);
-        status.textContent = "Article saved in this browser.";
+        try {
+          await registerArticle(saved);
+          status.textContent = "Article added to your collection.";
+        } catch (error) {
+          status.textContent = error.message || "Opened here, but the URL couldn’t be registered.";
+        }
         openForm.reset();
       }
       await refreshLibrary();
@@ -247,13 +307,14 @@ if (reader) {
     highlightButton.disabled = true;
     window.getSelection()?.removeAllRanges();
     try {
+      await syncAnnotation(annotation, active);
       const saved = await write(url, existing => existing && {
-        ...existing, annotations: [...existing.annotations, annotation],
+        ...existing, annotations: [...existing.annotations, annotation], updatedAt: Date.now(),
       });
       if (active?.url === url && saved) showArticle(saved);
-      status.textContent = saved ? "Highlight saved. Select it to add a note." : "This article was removed.";
-    } catch {
-      status.textContent = "This highlight couldn’t be saved in browser storage.";
+      status.textContent = saved ? "Highlight saved to your collection. Select it to add a note." : "This article was removed.";
+    } catch (error) {
+      status.textContent = error.message || "This highlight couldn’t be saved.";
     }
   }
 
@@ -289,17 +350,25 @@ if (reader) {
     const note = noteForm.elements.note.value.trim();
     const actions = [...noteForm.querySelectorAll("button")];
     actions.forEach(button => { button.disabled = true; });
+    const annotation = active?.annotations.find(item => item.id === id);
     try {
+      if (annotation?.serverId && remove) {
+        await postCollection(removeHighlightUrl(annotation.serverId), {});
+      } else if (annotation && !remove) {
+        annotation.note = note;
+        await syncAnnotation(annotation, active);
+      }
       const saved = await write(url, existing => existing && {
         ...existing,
-        annotations: remove ? existing.annotations.filter(annotation => annotation.id !== id) :
-          existing.annotations.map(annotation => annotation.id === id ? { ...annotation, note } : annotation),
+        annotations: remove ? existing.annotations.filter(item => item.id !== id) :
+          existing.annotations.map(item => item.id === id ? { ...item, note } : item),
+        updatedAt: Date.now(),
       });
       dialog.close();
       if (active?.url === url && saved) showArticle(saved);
-      status.textContent = remove ? "Highlight removed." : "Note saved in this browser.";
-    } catch {
-      noteError.textContent = "The change couldn’t be saved in browser storage.";
+      status.textContent = remove ? "Highlight removed from your collection." : "Note saved to your collection.";
+    } catch (error) {
+      noteError.textContent = error.message || "The change couldn’t be saved.";
     } finally {
       actions.forEach(button => { button.disabled = false; });
     }

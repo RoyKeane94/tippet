@@ -1,7 +1,29 @@
 {% extends "private/base.html" %}
 {% block content %}
 <h1>Settings</h1>
-<form class="edit-form" method="post">{% csrf_token %}{{ form.as_div }}<div class="form-actions"><button class="primary-button">Save settings</button></div></form>
+<form class="edit-form" method="post">
+{% csrf_token %}
+{% for field in form %}
+{% if field.name == "is_profile_public" %}
+<div class="field-toggle">
+<label class="toggle-switch" for="{{ field.id_for_label }}">
+<span>{{ field.label }}</span>
+{{ field }}
+</label>
+{% if field.help_text %}<p class="helptext">{{ field.help_text }}</p>{% endif %}
+{{ field.errors }}
+</div>
+{% else %}
+<div>
+{{ field.label_tag }}
+{{ field }}
+{{ field.errors }}
+{% if field.help_text %}<p class="helptext">{{ field.help_text }}</p>{% endif %}
+</div>
+{% endif %}
+{% endfor %}
+<div class="form-actions"><button class="primary-button">Save settings</button></div>
+</form>
 <section class="settings-account" aria-labelledby="account-heading">
 <h2 id="account-heading">Account</h2>
 <p>{{ request.user.email }}</p>
