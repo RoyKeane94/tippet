@@ -22,7 +22,37 @@ default_hosts = "localhost,127.0.0.1,[::1]" if DEBUG else ""
 ALLOWED_HOSTS = [host.strip() for host in os.getenv("ALLOWED_HOSTS", default_hosts).split(",") if host.strip()]
 if os.getenv("RAILWAY_ENVIRONMENT"):
     ALLOWED_HOSTS.append("healthcheck.railway.app")
-CSRF_TRUSTED_ORIGINS = [SITE_URL] if SITE_URL else []
+    railway_domain = os.getenv("RAILWAY_PUBLIC_DOMAIN", "").strip()
+    if railway_domain and railway_domain not in ALLOWED_HOSTS:
+        ALLOWED_HOSTS.append(railway_domain)
+
+
+def csrf_trusted_origins():
+    origins = []
+    if SITE_URL:
+        origins.append(SITE_URL)
+    for value in os.getenv("CSRF_TRUSTED_ORIGINS", "").split(","):
+        value = value.strip().rstrip("/")
+        if value:
+            origins.append(value)
+    railway_domain = os.getenv("RAILWAY_PUBLIC_DOMAIN", "").strip()
+    if railway_domain:
+        origins.append(f"https://{railway_domain.rstrip('/')}")
+    for host in ALLOWED_HOSTS:
+        if host in {"localhost", "127.0.0.1", "healthcheck.railway.app"} or host.startswith("["):
+            continue
+        origins.append(f"https://{host}")
+    unique = []
+    seen = set()
+    for origin in origins:
+        if origin in seen:
+            continue
+        seen.add(origin)
+        unique.append(origin)
+    return unique
+
+
+CSRF_TRUSTED_ORIGINS = csrf_trusted_origins()
 REGISTRATION_OPEN = flag("REGISTRATION_OPEN")
 INSTALLED_APPS = [
     "django.contrib.admin", "django.contrib.auth", "django.contrib.contenttypes",

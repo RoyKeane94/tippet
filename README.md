@@ -63,7 +63,8 @@ The selected passage travels in the URL fragment, which the capture page removes
 | `SECRET_KEY` | Development value from `.env.example` | A strong, unique secret of at least 50 characters |
 | `DATABASE_URL` | PostgreSQL connection string | Reference the PostgreSQL service's `DATABASE_URL` |
 | `SITE_URL` | `http://127.0.0.1:8000` | `https://tippet.page` or your initial Railway domain |
-| `ALLOWED_HOSTS` | `localhost,127.0.0.1,[::1]` | Comma-separated domain names, without schemes |
+| `ALLOWED_HOSTS` | `localhost,127.0.0.1,[::1]` | Comma-separated domain names, without schemes (Railway’s public domain is added automatically when `RAILWAY_PUBLIC_DOMAIN` is set) |
+| `CSRF_TRUSTED_ORIGINS` | Optional | Extra HTTPS origins, comma-separated; `SITE_URL`, `RAILWAY_PUBLIC_DOMAIN`, and `ALLOWED_HOSTS` are trusted automatically |
 | `REGISTRATION_OPEN` | `false` by default | Set `true` to enable registration |
 | `RESEND_API_KEY` | Console delivery | An API key for Resend HTTPS delivery |
 | `EMAIL_HOST`, `EMAIL_PORT` | Console delivery | SMTP alternative, typically port 587 |
