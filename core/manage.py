@@ -5,10 +5,12 @@ from django.core.paginator import Paginator
 from django.db.models import Q
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils.decorators import method_decorator
 from django.views import View
 from django.views.decorators.http import require_POST
 
+from core.bookmarklet import bookmarklet_href
 from core.models import Publication
 from core.views import filter_reading_list, reading_list_entries
 from reading.forms import ArticleForm, CollectionForm, FavouriteFormSet, HighlightForm, save_collection
@@ -192,6 +194,9 @@ def metadata(request):
 
 @login_required
 def bookmarklet(request):
+    capture_url = request.build_absolute_uri(reverse("capture"))
     return render(request, "private/bookmarklet.html", {
-        "tab": "highlights", "page_title": "Save to Tippet",
+        "tab": "highlights",
+        "page_title": "Save to Tippet",
+        "bookmarklet_href": bookmarklet_href(capture_url),
     })

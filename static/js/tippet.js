@@ -2,19 +2,38 @@
 
 const captureKey = "tippet.capture";
 
-function openTippetCapture(endpoint) {
-  const selection = String(window.getSelection() || "").slice(0, 12000);
-  const data = new URLSearchParams({
-    quotation: selection,
-    source_title: document.title.slice(0, 300),
-    source_url: location.href.slice(0, 2000),
-  });
-  if (!["http:", "https:"].includes(location.protocol)) return false;
-  window.open(endpoint + "#" + data, "_blank", "noopener,noreferrer");
-  return Boolean(selection.trim());
-}
-
 function tippetBookmarklet(endpoint) {
+  const selectionCache = { text: "" };
+
+  function cacheSelection() {
+    const text = String(window.getSelection() || "").trim();
+    if (text) selectionCache.text = text.slice(0, 12000);
+  }
+
+  function bindSelectionCache() {
+    if (bindSelectionCache.ready) return;
+    bindSelectionCache.ready = true;
+    document.addEventListener("selectionchange", cacheSelection);
+    document.addEventListener("mouseup", cacheSelection);
+    document.addEventListener("keyup", cacheSelection);
+  }
+
+  function openCapture() {
+    cacheSelection();
+    const selection = (String(window.getSelection() || "").trim() || selectionCache.text).slice(0, 12000);
+    const data = new URLSearchParams({
+      quotation: selection,
+      source_title: document.title.slice(0, 300),
+      source_url: location.href.slice(0, 2000),
+    });
+    if (!["http:", "https:"].includes(location.protocol)) return false;
+    window.open(endpoint + "#" + data, "_blank", "noopener,noreferrer");
+    return Boolean(selection);
+  }
+
+  bindSelectionCache();
+  cacheSelection();
+
   const id = "tippet-capture-button";
   let button = document.getElementById(id);
   if (!button) {
@@ -57,7 +76,7 @@ function tippetBookmarklet(endpoint) {
     });
     document.documentElement.append(toast, button);
     button.addEventListener("click", () => {
-      if (!openTippetCapture(endpoint)) {
+      if (!openCapture()) {
         toast.textContent = "Select a passage on the page, then press Tippet.";
         toast.hidden = false;
         clearTimeout(toast._tippetTimer);
@@ -65,13 +84,7 @@ function tippetBookmarklet(endpoint) {
       }
     });
   }
-  return openTippetCapture(endpoint);
-}
-
-const bookmarklet = document.querySelector("[data-bookmarklet]");
-if (bookmarklet) {
-  bookmarklet.href = "javascript:(" + tippetBookmarklet.toString() + ")(" +
-    JSON.stringify(bookmarklet.dataset.captureUrl) + ");void 0";
+  return openCapture();
 }
 
 const bridge = document.querySelector("[data-capture-bridge]");

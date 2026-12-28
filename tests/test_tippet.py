@@ -1,6 +1,7 @@
 import json
 import socket
 from io import StringIO
+from pathlib import Path
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
@@ -18,6 +19,7 @@ from editorial.models import EditorialContributor, EditorialEdition
 from reading.metadata import extract_metadata, fetch_metadata, public_address
 from reading.models import Highlight, Source, UserFavouriteCollection
 from reading.sources import find_source, normalize_url
+from core.bookmarklet import bookmarklet_href
 
 User = get_user_model()
 PASSWORD = "My-decent-password-719"
@@ -391,8 +393,16 @@ class CaptureTests(WebTest):
         self.assertEqual(self.client.get(reverse("bookmarklet")).status_code, 302)
         self.assertEqual(self.client.get(reverse("new-highlight")).status_code, 302)
         self.client.force_login(self.owner)
-        self.assertContains(self.client.get(reverse("bookmarklet")), "data-bookmarklet")
-        self.assertContains(self.client.get(reverse("bookmarklet")), "bookmarks bar")
+        response = self.client.get(reverse("bookmarklet"))
+        self.assertContains(response, "bookmarks bar")
+        self.assertIn("javascript:", response.content.decode())
+        self.assertIn(reverse("capture"), response.content.decode())
+        bookmarklet_js = (Path(__file__).resolve().parents[1] / "static/js/tippet.js").read_text()
+        self.assertIn("function openCapture()", bookmarklet_js)
+        self.assertNotIn("openTippetCapture", bookmarklet_js)
+        capture = "https://tippet.test/manage/capture/"
+        self.assertIn(capture, bookmarklet_href(capture))
+        self.assertIn("selectionCache", bookmarklet_href(capture))
         self.assertContains(self.client.get(reverse("new-highlight")), "data-capture-target")
         with patch("core.manage.fetch_metadata", return_value={}):
             response = self.client.post(reverse("metadata"), {"source_url": "https://example.org/article"})
