@@ -3,6 +3,7 @@
 <nav aria-label="Tippet">
 {% if request.user.is_authenticated %}
 {% if "/manage/preview/" not in request.path %}<a class="workspace-preview-link" href="{% url 'preview-profile' %}">Visitor preview {% include "includes/icon.html" with icon="external" %}</a>{% endif %}
+{% if "/manage/" not in request.path %}<a href="{% url 'reader' %}">Reader</a>{% endif %}
 {% if "/manage/" not in request.path %}<a class="workspace-link" href="{% url 'manage-essays' %}">Workspace</a>{% endif %}
 {% else %}
 <a href="{% url 'login' %}">Sign in</a>

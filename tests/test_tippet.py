@@ -107,9 +107,11 @@ class AccountTests(WebTest):
         self.assertContains(landing, "What about everything they read online?")
         self.assertContains(landing, "Keep the paragraph that made the article worth reading.")
         self.assertContains(landing, "Private by default.")
-        self.assertContains(landing, "A featured highlight")
+        self.assertContains(landing, "Featured reading")
+        self.assertNotContains(landing, "A featured highlight")
         self.assertNotContains(landing, "A private featured highlight")
-        response = self.client.get(reverse("home"), {"view": "essays"})
+        response = self.client.get(reverse("home"), {"view": "highlights"})
+        self.assertContains(response, "A featured highlight")
         self.assertContains(response, "Featured Writer")
         self.assertContains(response, "The public bio")
         self.assertContains(response, f'href="{self.owner.get_absolute_url()}"')
@@ -217,7 +219,7 @@ class PublishingTests(WebTest):
         preview = reverse("preview-profile")
         settings_url = reverse("settings")
         self.assertNotContains(self.client.get(preview), "Make page public")
-        self.assertContains(self.client.get(preview), "← Workspace")
+        self.assertContains(self.client.get(preview), "Workspace")
         self.assertContains(self.client.get(preview), 'href="' + settings_url + '#profile-visibility"')
         self.assertContains(self.client.get(preview), "Private")
         self.assertContains(self.client.get(preview), "Copy link")
@@ -412,6 +414,10 @@ class CaptureTests(WebTest):
         self.assertEqual(self.client.post(reverse("metadata"), {"source_url": "file:///data"}).status_code, 400)
         self.assertEqual(self.client.post(reverse("new-highlight"), {"quotation": "Captured anyway"}).status_code, 302)
         self.assertEqual(Highlight.objects.get().status, "private")
+        body = {"quotation": "Tab closes after bookmarklet", "close_tab": "1"}
+        response = self.client.post(reverse("new-highlight"), body)
+        self.assertRedirects(response, reverse("highlight-saved"))
+        self.assertContains(self.client.get(reverse("highlight-saved")), "data-close-tab")
 
     def test_metadata_mutation_requires_csrf(self):
         client = Client(enforce_csrf_checks=True)
@@ -499,11 +505,19 @@ class UtilityTests(SimpleTestCase):
     def test_metadata_parses_og_html_and_structured_data(self):
         self.assertEqual(extract_metadata("""
             <title>Fallback title</title><meta property="og:title" content="Main title">
+            <link rel="icon" href="/icons/site.png">
             <script type="application/ld+json">
             {"@graph":[{"@type":"NewsArticle","author":[{"name":"Jo"},{"name":"Pia"}],"publisher":{"name":"Press"}}]}
             </script>
-        """), {"title": "Main title", "author": "Jo, Pia", "publication": "Press"})
-        self.assertEqual(extract_metadata("<title>Fallback</title>")["title"], "Fallback")
+        """, "https://example.org/article"), {
+            "title": "Main title",
+            "author": "Jo, Pia",
+            "publication": "Press",
+            "favicon_url": "https://example.org/icons/site.png",
+        })
+        fallback = extract_metadata("<title>Fallback</title>", "https://example.org/page")
+        self.assertEqual(fallback["title"], "Fallback")
+        self.assertEqual(fallback["favicon_url"], "https://example.org/favicon.ico")
 
     def test_non_public_dns_records_are_rejected_and_redirects_revalidated(self):
         records = [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("127.0.0.1", 80))]

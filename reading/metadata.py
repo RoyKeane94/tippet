@@ -47,6 +47,7 @@ class HeadParser(HTMLParser):
         self.meta = {}
         self.title = []
         self.documents = []
+        self.icons = []
         self.buffer = None
         self.in_title = False
 
@@ -59,6 +60,11 @@ class HeadParser(HTMLParser):
                 self.meta.setdefault(key, content)
         elif tag == "title":
             self.in_title = True
+        elif tag == "link" and attrs.get("href"):
+            rel = attrs.get("rel") or ""
+            rel_text = rel.lower() if isinstance(rel, str) else " ".join(rel).lower()
+            if "icon" in rel_text:
+                self.icons.append((attrs["href"], rel_text))
         elif tag == "script" and attrs.get("type") == "application/ld+json":
             self.buffer = []
 
@@ -106,7 +112,25 @@ def names(value):
     return ""
 
 
-def extract_metadata(html):
+def favicon_url(parser, page_url):
+    if not page_url:
+        return ""
+    if parser.icons:
+        def rank(item):
+            rel = item[1]
+            if "apple-touch-icon" in rel:
+                return 0
+            if rel.strip() == "icon":
+                return 1
+            return 2
+
+        href = sorted(parser.icons, key=rank)[0][0]
+        return urljoin(page_url, href)
+    parts = urlsplit(page_url)
+    return f"{parts.scheme}://{parts.netloc}/favicon.ico"
+
+
+def extract_metadata(html, page_url=None):
     parser = HeadParser()
     parser.feed(html)
     article = next((item for doc in parser.documents for item in article_objects(doc)), {})
@@ -115,7 +139,9 @@ def extract_metadata(html):
         "author": (parser.meta.get("author") or names(article.get("author")), 200),
         "publication": (parser.meta.get("og:site_name") or names(article.get("publisher")), 200),
     }
-    return {key: " ".join(unescape(value).split())[:limit] for key, (value, limit) in fields.items()}
+    metadata = {key: " ".join(unescape(value).split())[:limit] for key, (value, limit) in fields.items()}
+    metadata["favicon_url"] = favicon_url(parser, page_url)[:2000]
+    return metadata
 
 
 def shutdown(connection):
@@ -196,7 +222,7 @@ def fetch_metadata(url):
     page = fetch_page(url)
     if page:
         try:
-            return extract_metadata(page[1])
+            return extract_metadata(page[1], page[0])
         except RecursionError:
             pass
     return {}

@@ -6,6 +6,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.syndication.views import Feed
 from django.core.paginator import Paginator
 from django.db import connection
+from django.db.models import Count
 from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -32,6 +33,27 @@ def summary(text, fallback):
 
 def publication_year_groups(entries, field):
     return [(year, list(rows)) for year, rows in groupby(entries, lambda item: localtime(getattr(item, field)).year)]
+
+
+def filter_essays_by_author(entries, author):
+    if not author:
+        return entries
+    author_key = author.casefold()
+    filtered = []
+    for entry in entries:
+        name = entry.article_author if hasattr(entry, "article_author") else entry.get("article_author", "")
+        if (name or "").casefold() == author_key:
+            filtered.append(entry)
+    return filtered
+
+
+def essay_highlight_counts(person, source_ids, *, preview=False):
+    if not source_ids:
+        return {}
+    queryset = Highlight.objects.filter(user=person, source_id__in=source_ids).exclude(quotation="")
+    if not preview:
+        queryset = queryset.public()
+    return dict(queryset.values("source_id").annotate(total=Count("id")).values_list("source_id", "total"))
 
 
 def reading_list_entries(user, *, workspace=False, preview=False):
@@ -144,12 +166,21 @@ def profile_context(request, person, tab, preview=False, visible_tabs=None):
         return context
     if tab == "essays":
         entries = reading_list_entries(person, preview=preview)
+        author_filter = request.GET.get("author", "").strip()[:200]
+        entries = filter_essays_by_author(entries, author_filter)
         page = Paginator(entries, 25).get_page(request.GET.get("page"))
-        context["page_obj"] = page
-        context["groups"] = publication_year_groups(page, "published_at")
+        source_ids = [entry.source_id for entry in page if getattr(entry, "source_id", None)]
+        counts = essay_highlight_counts(person, source_ids, preview=preview)
+        for entry in page:
+            entry.saved_passage_count = counts.get(entry.source_id, 0)
+        context.update(
+            page_obj=page,
+            groups=publication_year_groups(page, "published_at"),
+            author_filter=author_filter,
+        )
         return context
     queryset = Highlight.objects.published() if preview else Highlight.objects.public()
-    entries = queryset.filter(user=person).select_related("source")
+    entries = queryset.filter(user=person).exclude(quotation="").select_related("source")
     page = Paginator(entries, 25).get_page(request.GET.get("page"))
     context["page_obj"] = page
     context["groups"] = publication_year_groups(page, "created_at")
@@ -166,21 +197,22 @@ def example_context(tab, *, limit=None):
     }
 
 
-PROFILE_TABS = (("highlights", "Highlights"), ("favourites", "My Five"), ("essays", "Essays"))
+PROFILE_TABS = (("essays", "Essays"), ("highlights", "Highlights"), ("favourites", "My Five"))
 
 
-def featured_profile_context(tab="essays", *, limit=3):
+def featured_profile_context(tab="essays", *, limit=3, author=""):
     person = public_profiles().filter(is_superuser=True).order_by("pk").first()
     if not person:
         return None
 
     collection = UserFavouriteCollection.public().filter(user=person).first()
     if tab == "favourites" and collection is None:
-        tab = "highlights"
+        tab = "essays"
     context = {
         "profile": person, "tab": tab, "url": person.get_absolute_url(),
         "show_favourites": collection is not None, "example": False,
         "visible_tabs": visible_profile_tabs(person),
+        "author_filter": author,
     }
     if tab == "favourites":
         selections = list(collection.selections.select_related("source"))
@@ -188,33 +220,35 @@ def featured_profile_context(tab="essays", *, limit=3):
             return None
         context.update(collection=collection, selections=selections)
     elif tab == "highlights":
-        entries = list(person.highlights.public().select_related("source")[:limit])
+        entries = list(person.highlights.public().exclude(quotation="").select_related("source")[:limit])
         if not entries:
             return None
         context["groups"] = publication_year_groups(entries, "created_at")
     else:
-        entries = reading_list_entries(person)[:limit]
+        entries = filter_essays_by_author(reading_list_entries(person)[:limit], author)
         if not entries:
             return None
+        counts = essay_highlight_counts(person, [entry.source_id for entry in entries])
+        for entry in entries:
+            entry.saved_passage_count = counts.get(entry.source_id, 0)
         context["groups"] = publication_year_groups(entries, "published_at")
     return context
 
 
 @require_safe
 def home(request):
-    tab = request.GET.get("view", "highlights")
+    tab = request.GET.get("view", "essays")
     if tab not in {"essays", "highlights", "favourites"}:
-        tab = "highlights"
-    featured = featured_profile_context(tab, limit=2 if tab == "highlights" else 4)
-    landing_tabs = None
-    if featured:
-        landing_tabs = [
-            (key, label) for key, label in PROFILE_TABS
-            if key != "favourites" or featured["show_favourites"]
-        ]
+        tab = "essays"
+    author_filter = request.GET.get("author", "").strip()[:200]
+    featured = featured_profile_context(
+        tab,
+        limit=2 if tab == "highlights" else 4,
+        author=author_filter,
+    )
     return render(request, "public/home.html", {
         "page_title": "Tippet", "description": "Keep the passages you find interesting, remember where you found them and share your collection with others.",
-        "featured": featured, "landing_tabs": landing_tabs,
+        "featured": featured,
     })
 
 
@@ -223,7 +257,16 @@ def example(request, tab="essays", legacy=False):
         raise Http404
     if legacy:
         return redirect("example") if tab == "essays" else redirect("example-tab", tab=tab)
-    return render(request, "public/example.html", example_context(tab))
+    context = example_context(tab)
+    if tab == "essays":
+        author_filter = request.GET.get("author", "").strip()[:200]
+        items = filter_essays_by_author(example_items("essays"), author_filter)
+        demo_counts = (12, 4, 2, 1)
+        for index, item in enumerate(items):
+            item["saved_passage_count"] = demo_counts[index % len(demo_counts)]
+        context["groups"] = publication_year_groups(items, "published_at")
+        context["author_filter"] = author_filter
+    return render(request, "public/example.html", context)
 
 
 def profile(request, username, tab="essays"):
@@ -234,6 +277,38 @@ def profile(request, username, tab="essays"):
 @login_required
 def preview_profile(request, tab="essays"):
     return render_profile(request, request.user, tab, preview=True)
+
+
+def render_profile_reading(request, person, source, *, preview=False):
+    queryset = Highlight.objects.filter(user=person, source=source).select_related("source")
+    if not preview:
+        queryset = queryset.public()
+    if not queryset.exists():
+        raise Http404
+    highlights = list(queryset.order_by("-created_at", "-pk"))
+    passages = [item for item in highlights if item.quotation.strip() or item.observation.strip()]
+    name = person.display_name
+    return render(request, "public/reading.html", {
+        "profile": person,
+        "source": source,
+        "highlights": passages or highlights,
+        "preview": preview,
+        "public_profile": not preview,
+        "page_title": f"{source.display_title()} · {name}",
+        "description": summary(passages[0].quotation if passages else "", f"Reading notes from {name}."),
+    })
+
+
+@login_required
+def preview_reading(request, pk):
+    source = get_object_or_404(Source, pk=pk)
+    return render_profile_reading(request, request.user, source, preview=True)
+
+
+def profile_reading(request, username, pk):
+    person = get_object_or_404(public_profiles(), username=username)
+    source = get_object_or_404(Source, pk=pk)
+    return render_profile_reading(request, person, source, preview=False)
 
 
 def article(request, pk):

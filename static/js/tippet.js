@@ -1,6 +1,7 @@
 "use strict";
 
 const captureKey = "tippet.capture";
+const closeTabKey = "tippet.closeTab";
 
 function tippetBookmarklet(endpoint) {
   const selectionCache = { text: "" };
@@ -94,6 +95,7 @@ if (bridge) {
   if (fragment) {
     try {
       sessionStorage.setItem(captureKey, JSON.stringify({ fragment, expires: Date.now() + 900000 }));
+      sessionStorage.setItem(closeTabKey, "1");
     } catch {
       // The capture form still supports manual entry when storage is unavailable.
     }
@@ -107,6 +109,7 @@ if (highlight) {
   const status = highlight.querySelector("[data-metadata-status]");
   const note = highlight.elements.observation;
   const sourceDetails = highlight.querySelector("[data-source-details]");
+  const sourceFavicon = highlight.querySelector("[data-source-favicon]");
   const privateAction = highlight.querySelector("[data-shortcut-private]");
   let quickCapture = false;
   let request;
@@ -116,6 +119,31 @@ if (highlight) {
     if (!status) return;
     status.classList.toggle("metadata-fetching", loading);
     status.textContent = loading ? "Fetching details" : message;
+  }
+
+  function guessFavicon(url) {
+    try {
+      return new URL(url).origin + "/favicon.ico";
+    } catch {
+      return "";
+    }
+  }
+
+  function setSourceFavicon(url) {
+    if (!sourceFavicon) return;
+    if (!url) {
+      sourceFavicon.hidden = true;
+      sourceFavicon.removeAttribute("src");
+      return;
+    }
+    sourceFavicon.onerror = () => {
+      sourceFavicon.hidden = true;
+      sourceFavicon.removeAttribute("src");
+    };
+    sourceFavicon.onload = () => {
+      sourceFavicon.hidden = false;
+    };
+    sourceFavicon.src = url;
   }
 
   async function retrieveMetadata() {
@@ -148,9 +176,15 @@ if (highlight) {
           }
         }
       }
+      if (typeof data.favicon_url === "string" && data.favicon_url) {
+        setSourceFavicon(data.favicon_url);
+      } else {
+        setSourceFavicon(guessFavicon(url));
+      }
       setMetadataStatus(false, found ? "" : "Source details are unavailable. You can enter them yourself.");
     } catch (error) {
       if (error.name !== "AbortError") {
+        setSourceFavicon(guessFavicon(url));
         setMetadataStatus(false, "Source details are unavailable. You can enter them yourself.");
       }
     }
@@ -163,6 +197,8 @@ if (highlight) {
   source.addEventListener("input", () => {
     if (request) request.abort();
     setMetadataStatus(false);
+    const url = source.value.trim();
+    setSourceFavicon(url ? guessFavicon(url) : "");
     for (const key of ["title", "author", "publication"]) {
       const field = highlight.elements["source_" + key];
       if (!field.dataset.touched && field.value === field.dataset.autofilled) field.value = "";
@@ -186,11 +222,13 @@ if (highlight) {
   });
 
   if (highlight.hasAttribute("data-capture-target")) {
+    let captured = false;
     try {
       const stored = sessionStorage.getItem(captureKey);
       sessionStorage.removeItem(captureKey);
       const data = stored && JSON.parse(stored);
       if (data && data.expires > Date.now()) {
+        captured = true;
         const fields = new URLSearchParams(data.fragment);
         for (const [name, limit] of [["quotation", 12000], ["source_title", 300], ["source_url", 2000]]) {
           if (!highlight.elements[name].value) highlight.elements[name].value = (fields.get(name) || "").slice(0, limit);
@@ -206,7 +244,19 @@ if (highlight) {
         } else {
           highlight.elements.quotation.focus();
         }
-        if (source.value) retrieveMetadata();
+        if (source.value) {
+          setSourceFavicon(guessFavicon(source.value));
+          retrieveMetadata();
+        }
+      }
+      if (captured && sessionStorage.getItem(closeTabKey) === "1") {
+        const closeField = document.createElement("input");
+        closeField.type = "hidden";
+        closeField.name = "close_tab";
+        closeField.value = "1";
+        highlight.append(closeField);
+      } else {
+        sessionStorage.removeItem(closeTabKey);
       }
     } catch {
       // Manual entry remains available.
@@ -304,6 +354,15 @@ if (favourites) {
     favourites.querySelector("[data-order-status]").textContent =
       "Selection " + (current + 1) + " moved to position " + (target + 1) + ".";
   });
+}
+
+if (document.querySelector("[data-close-tab]")) {
+  try {
+    sessionStorage.removeItem(closeTabKey);
+  } catch {
+    // Closing still works when storage is unavailable.
+  }
+  window.close();
 }
 
 const showPasswords = document.querySelector("[data-show-passwords]");

@@ -2,7 +2,7 @@
 {% block content %}
 <div class="heading-row">
   <h1>{{ page_title }}</h1>
-  {% if tab == "essays" %}<a class="text-button manage-new" href="{% url 'new-essay' %}">+ New essay</a>{% else %}<a class="text-button manage-new" href="{% url 'new-highlight' %}">+ New highlight</a>{% endif %}
+  {% if tab == "essays" %}<a class="text-button manage-new" href="{% url 'new-essay' %}">add essay</a>{% else %}<a class="text-button manage-new" href="{% url 'new-highlight' %}">+ New highlight</a>{% endif %}
 </div>
 {% if show_search %}
 <form class="search" action="{{ request.path }}" method="post" role="search">

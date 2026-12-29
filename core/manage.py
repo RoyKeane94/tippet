@@ -127,16 +127,32 @@ class EditHighlight(View):
         })
 
     def get(self, request):
-        return self.show(request, self.form_class(instance=self.entry))
+        initial = {}
+        if self.entry is None:
+            limits = {"quotation": 12_000, "source_url": 2000, "source_title": 300, "source_author": 200}
+            for key, limit in limits.items():
+                value = request.GET.get(key, "").strip()
+                if value:
+                    initial[key] = value[:limit]
+        form = self.form_class(instance=self.entry, initial=initial or None)
+        return self.show(request, form)
 
     def post(self, request):
         form = self.form_class(request.POST, instance=self.entry)
         if not form.is_valid():
             return self.show(request, form)
         status = Publication.PUBLIC if request.POST.get("action") == "publish" else Publication.PRIVATE
+        creating = self.entry is None
         entry = form.save_for(request.user, status)
         messages.success(request, "Highlight saved.")
+        if creating and request.POST.get("close_tab"):
+            return redirect("highlight-saved")
         return redirect("edit-highlight", pk=entry.pk)
+
+
+@login_required
+def highlight_saved(request):
+    return render(request, "private/highlight_saved.html", {"page_title": "Highlight saved"})
 
 
 @login_required

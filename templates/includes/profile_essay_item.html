@@ -1,0 +1,31 @@
+<li class="profile-essay-item">
+  <div class="profile-essay-main">
+    {% if entry.source.example %}
+    <a class="profile-essay-title" href="{{ entry.source.canonical_url }}" rel="noopener ugc">{{ entry.article_title }}</a>
+    {% elif entry.source %}
+    {% if preview %}{% url 'preview-reading' entry.source.pk as reading_url %}{% elif entry.source.pk %}{% url 'profile-reading' profile.username entry.source.pk as reading_url %}{% endif %}
+    {% if reading_url %}<a class="profile-essay-title" href="{{ reading_url }}">{{ entry.article_title }}</a>{% else %}<span class="profile-essay-title">{{ entry.article_title }}</span>{% endif %}
+    {% else %}
+    <span class="profile-essay-title">{{ entry.article_title }}</span>
+    {% endif %}
+    {% if entry.article_author %}
+    <span class="profile-essay-sep" aria-hidden="true"> — </span>
+    {% if example %}
+    <a class="profile-essay-author" href="{% url 'example' %}?author={{ entry.article_author|urlencode }}">{{ entry.article_author }}</a>
+    {% elif landing %}
+    <a class="profile-essay-author" href="{% url 'home' %}?view=essays&amp;author={{ entry.article_author|urlencode }}#profile">{{ entry.article_author }}</a>
+    {% elif preview %}
+    <a class="profile-essay-author" href="{% url 'preview-profile' %}?author={{ entry.article_author|urlencode }}">{{ entry.article_author }}</a>
+    {% else %}
+    <a class="profile-essay-author" href="{% url 'profile' profile.username %}?author={{ entry.article_author|urlencode }}">{{ entry.article_author }}</a>
+    {% endif %}
+    {% endif %}
+    {% if entry.source.canonical_url %}
+    <a class="profile-essay-source" href="{{ entry.source.canonical_url }}" rel="noopener ugc" aria-label="Open original article"><span aria-hidden="true">↗</span></a>
+    {% endif %}
+    {% if entry.saved_passage_count %}
+    {% if reading_url %}<a class="profile-essay-count" href="{{ reading_url }}" aria-label="{{ entry.saved_passage_count }} saved passage{% if entry.saved_passage_count != 1 %}s{% endif %}"><sup>{{ entry.saved_passage_count }}</sup></a>{% else %}<sup class="profile-essay-count">{{ entry.saved_passage_count }}</sup>{% endif %}
+    {% endif %}
+  </div>
+  <time datetime="{{ entry.published_at|date:'c' }}">{{ entry.published_at|date:"j M" }}</time>
+</li>

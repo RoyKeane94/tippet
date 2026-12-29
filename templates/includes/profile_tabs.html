@@ -1,3 +1,10 @@
+{% if landing %}
+<nav class="tabs profile-tabs" aria-label="Featured page">
+{% if "essays" in visible_tabs %}<a href="{% url 'home' %}?view=essays#profile" {% if tab == 'essays' %}aria-current="page"{% endif %}>Essays</a>{% endif %}
+{% if "highlights" in visible_tabs %}<a href="{% url 'home' %}?view=highlights#profile" {% if tab == 'highlights' %}aria-current="page"{% endif %}>Highlights</a>{% endif %}
+{% if "favourites" in visible_tabs %}<a href="{% url 'home' %}?view=favourites#profile" {% if tab == 'favourites' %}aria-current="page"{% endif %}>My Five</a>{% endif %}
+</nav>
+{% else %}
 {% if example %}
   {% url 'example' as essays_url %}{% url 'example-tab' 'highlights' as highlights_url %}{% url 'example-tab' 'favourites' as favourites_url %}
 {% elif preview %}
@@ -10,3 +17,4 @@
 {% if "highlights" in visible_tabs %}<a href="{{ highlights_url }}" {% if tab == 'highlights' %}aria-current="page"{% endif %}>Highlights</a>{% endif %}
 {% if "favourites" in visible_tabs %}<a href="{{ favourites_url }}" {% if tab == 'favourites' %}aria-current="page"{% endif %}>My Five</a>{% endif %}
 </nav>
+{% endif %}

@@ -13,61 +13,43 @@
 </p>
 {% endif %}{% endif %}
 </div>
-{% if landing_tabs %}
-<div class="tabs-row profile-tabs-row">
-  <nav class="tabs" aria-label="Featured page">
-    {% for key, label in landing_tabs %}
-    <a href="{% url 'home' %}?view={{ key }}#profile"{% if key == tab %} aria-current="page"{% endif %}>{{ label }}</a>
-    {% endfor %}
-  </nav>
-</div>
-{% elif visible_tabs %}
-{% include "includes/profile_tabs.html" %}
+{% if visible_tabs %}
+{% include "includes/profile_tabs.html" with landing=landing %}
 {% endif %}
-<div class="profile-body">
+<div class="profile-body{% if tab == 'highlights' %} profile-body--highlights{% elif tab == 'essays' %} profile-body--essays{% endif %}">
 {% if tab == "favourites" %}
   {% if collection.introduction %}<div class="intro">{{ collection.introduction|linebreaks }}</div>{% endif %}
   {% include "includes/selections.html" %}
-{% else %}
+{% elif tab == "essays" %}
+  {% if author_filter %}
+  <p class="profile-essay-filter">Essays by {{ author_filter }}{% if example %} · <a href="{% url 'example' %}">Show all</a>{% elif landing %} · <a href="{% url 'home' %}?view=essays#profile">Show all</a>{% elif preview %} · <a href="{% url 'preview-profile' %}">Show all</a>{% else %} · <a href="{% url 'profile' profile.username %}">Show all</a>{% endif %}</p>
+  {% endif %}
   {% for year, entries in groups %}
     <section class="profile-year">
       <h2 class="profile-year-label">{{ year }}</h2>
-      <div class="profile-year-content">
-        {% if tab == 'essays' %}
-        <ul class="profile-reading">
-          {% for entry in entries %}
-          <li class="profile-reading-item">
-            <div class="profile-reading-row">
-              {% if entry.source.example %}
-              <a class="profile-reading-title" href="{{ entry.source.canonical_url }}" rel="noopener ugc">{{ entry.article_title }}</a>
-              {% elif entry.source %}
-              <a class="profile-reading-title" href="{% url 'article' entry.source.pk %}">{{ entry.article_title }}</a>
-              {% else %}
-              <span class="profile-reading-title">{{ entry.article_title }}</span>
-              {% endif %}
-              <time datetime="{{ entry.published_at|date:'c' }}">{{ entry.published_at|date:"j M" }}</time>
-            </div>
-            {% if entry.article_author %}<p class="profile-reading-author">{{ entry.article_author }}</p>{% endif %}
-          </li>
-          {% endfor %}
-        </ul>
-        {% else %}
-        <div class="highlight-index profile-highlight-index">
-          {% for entry in entries %}{% include "includes/highlight.html" with in_index=True %}{% endfor %}
-        </div>
-        {% endif %}
+      <ul class="profile-essay-index">
+        {% for entry in entries %}{% include "includes/profile_essay_item.html" with landing=landing %}{% endfor %}
+      </ul>
+    </section>
+  {% empty %}
+    {% if preview %}
+    <p class="profile-empty">You haven't shared any essays yet.</p>
+    <p class="profile-empty-action"><a href="{% url 'manage-essays' %}">Browse your collection →</a></p>
+    {% endif %}
+  {% endfor %}
+  {% include "includes/pagination.html" %}
+{% else %}
+  {% for year, entries in groups %}
+    <section class="profile-highlights-year">
+      <h2 class="profile-highlights-year-label">{{ year }}</h2>
+      <div class="highlight-index profile-highlight-index">
+        {% for entry in entries %}{% include "includes/highlight.html" with in_index=True profile_highlight=True %}{% endfor %}
       </div>
     </section>
   {% empty %}
-    {% if preview and tab == 'essays' %}
-    <p class="profile-empty">You haven't shared any essays yet.</p>
-    <p class="profile-empty-action"><a href="{% url 'manage-essays' %}">Browse your collection →</a></p>
-    {% elif preview and tab == 'highlights' %}
+    {% if preview %}
     <p class="profile-empty">You haven't shared any highlights yet.</p>
     <p class="profile-empty-action"><a href="{% url 'manage-highlights' %}">Browse your collection →</a></p>
-    {% elif preview %}
-    <p class="profile-empty">You haven't published My Five yet.</p>
-    <p class="profile-empty-action"><a href="{% url 'manage-favourites' %}">Choose your five →</a></p>
     {% endif %}
   {% endfor %}
   {% include "includes/pagination.html" %}

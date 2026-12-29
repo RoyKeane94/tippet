@@ -7,9 +7,10 @@
 <header class="profile-toolbar">
 <a class="wordmark" href="{% url 'home' %}">Tippet</a>
 <nav aria-label="Preview">
-<a class="workspace-link" href="{% url 'manage-essays' %}">← Workspace</a>
+<a href="{% url 'reader' %}">Reader</a>
+<a class="workspace-link" href="{% url 'manage-essays' %}">Workspace</a>
 <a class="profile-preview-status" href="{% url 'settings' %}#profile-visibility">{% if profile.is_profile_public %}Public{% else %}Private{% endif %}</a>
-{% include "includes/copy.html" with value=share_url label="Copy link" suffix=" ↗" is_public=profile.is_profile_public %}
+{% include "includes/copy.html" with value=share_url label="Copy link" is_public=profile.is_profile_public %}
 </nav>
 </header>
 {% if not profile.is_profile_public %}
@@ -31,6 +32,10 @@
 </form>
 </dialog>
 {% endif %}
+</div>
+{% elif public_profile %}
+<div class="shell site-header">
+{% include "includes/brand.html" %}
 </div>
 {% endif %}
 {% endblock %}

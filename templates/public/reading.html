@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block shell_class %}{% if preview or public_profile %}profile-site{% endif %}{% endblock %}
+{% block content %}
+{% if preview %}{% url 'preview-profile' as essays_url %}{% url 'preview-reading' source.pk as reading_url %}{% elif public_profile %}{% url 'profile' profile.username as essays_url %}{% url 'profile-reading' profile.username source.pk as reading_url %}{% endif %}
+<p class="eyebrow"><a href="{{ essays_url }}">{% include "includes/icon.html" with icon="back" %} Essays</a>{% if preview %} · Preview{% endif %}</p>
+<header class="detail-header profile-reading-header">
+<h1>{{ source.display_title }}</h1>
+{% if source.display_author %}<p class="metadata profile-reading-byline">{{ source.display_author }}</p>{% endif %}
+<p class="metadata"><a href="{{ source.canonical_url }}" rel="noopener ugc">Open original <span aria-hidden="true">↗</span></a></p>
+</header>
+<div class="highlight-index profile-reading-highlights">
+{% for entry in highlights %}{% include "includes/highlight.html" %}{% endfor %}
+</div>
+{% endblock %}
