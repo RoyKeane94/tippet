@@ -19,7 +19,7 @@
   --white: #fff;
   --error: #9d3535;
   --font: Geist, system-ui, sans-serif;
-  --width: 42.5rem;
+  --width: 60%;
   --gutter: 2rem;
   --top: 2rem;
   --small: .8125rem;
@@ -55,7 +55,7 @@ a, p, li, h1, h2 { overflow-wrap: anywhere; }
 .site {
   display: flex; flex-direction: column; flex: 1 1 auto; width: 100%;
   min-height: 100vh; min-height: 100dvh;
-  --width: 42.5rem;
+  --width: 60%;
 }
 .site-main { flex: 1 1 auto; }
 .site-header {
