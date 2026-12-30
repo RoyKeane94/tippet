@@ -692,6 +692,7 @@ a.profile-essay-count sup {
   .shell { --top: 2.75rem; }
 }
 @media (max-width: 38rem) {
+  .site { --width: 100%; }
   .shell { --gutter: 1.1875rem; }
   .workspace-header { margin-bottom: 1.9rem; }
   .edit-form { gap: .75rem; }
