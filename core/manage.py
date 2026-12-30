@@ -30,11 +30,8 @@ class ManageEssays(View):
     tab = "essays"
 
     def get(self, request):
-        return self.render_list(request, "", request.GET.get("page"))
-
-    def post(self, request):
-        query = request.POST.get("q", "").strip()[:200]
-        return self.render_list(request, query, request.POST.get("page"))
+        query = request.GET.get("q", "").strip()[:200]
+        return self.render_list(request, query, request.GET.get("page"))
 
     def render_list(self, request, query, page):
         entries = filter_reading_list(
@@ -58,11 +55,8 @@ class ManageHighlights(View):
                      "source__title", "source__author", "source__publication", "source__canonical_url")
 
     def get(self, request):
-        return self.render_list(request, "", request.GET.get("page"))
-
-    def post(self, request):
-        query = request.POST.get("q", "").strip()[:200]
-        return self.render_list(request, query, request.POST.get("page"))
+        query = request.GET.get("q", "").strip()[:200]
+        return self.render_list(request, query, request.GET.get("page"))
 
     def render_list(self, request, query, page):
         entries = Highlight.objects.filter(user=request.user).select_related("source").order_by("-updated_at", "-pk")

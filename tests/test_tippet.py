@@ -20,6 +20,7 @@ from reading.metadata import extract_metadata, fetch_metadata, public_address
 from reading.models import Highlight, Source, UserFavouriteCollection
 from reading.sources import find_source, normalize_url
 from core.bookmarklet import bookmarklet_href
+from core.views import consecutive_highlight_groups
 
 User = get_user_model()
 PASSWORD = "My-decent-password-719"
@@ -116,8 +117,10 @@ class AccountTests(WebTest):
         self.assertContains(response, "The public bio")
         self.assertContains(response, f'href="{self.owner.get_absolute_url()}"')
         self.assertNotContains(response, "My Five")
-        self.assertContains(response, reverse("article", args=[featured_source.pk]))
         self.assertContains(response, "Featured reading")
+        self.assertNotContains(response, "Save to Tippet")
+        self.assertContains(response, "profile-header")
+        self.assertContains(response, "profile-highlight-feed")
         self.assertNotContains(response, "Unpublished featured draft")
         self.assertNotContains(response, "Unrelated essay")
 
@@ -218,13 +221,10 @@ class PublishingTests(WebTest):
         self.client.force_login(self.owner)
         preview = reverse("preview-profile")
         settings_url = reverse("settings")
-        self.assertNotContains(self.client.get(preview), "Make page public")
-        self.assertContains(self.client.get(preview), "Workspace")
-        self.assertContains(self.client.get(preview), 'href="' + settings_url + '#profile-visibility"')
-        self.assertContains(self.client.get(preview), "Private")
-        self.assertContains(self.client.get(preview), "Copy link")
-        self.assertContains(self.client.get(preview), "data-copy-gated")
-        self.assertContains(self.client.get(preview), "Profile is private")
+        preview_response = self.client.get(preview)
+        self.assertNotContains(preview_response, "Make page public")
+        self.assertNotContains(preview_response, "Workspace")
+        self.assertContains(preview_response, "Profile is private")
         visibility_url = reverse("profile-visibility")
         response = self.client.post(
             visibility_url,
@@ -284,13 +284,13 @@ class PublishingTests(WebTest):
         self.assertEqual(entry.status, Publication.PRIVATE)
         self.assertEqual(entry.source.canonical_url, "https://example.org/essay")
         self.assertEqual(entry.source.title, "")
-        self.assertContains(self.client.post(reverse("manage-highlights"), {"q": "Private observation"}), "First title")
+        self.assertContains(self.client.get(reverse("manage-highlights"), {"q": "Private observation"}), "First title")
         self.assertEqual(self.client.get(reverse("profile-highlights", args=["tom"])).status_code, 404)
         self.client.force_login(self.other)
         for name in ("edit-highlight", "preview-highlight", "delete-highlight"):
             self.assertEqual(self.client.get(reverse(name, args=[entry.pk])).status_code, 404)
         self.assertEqual(self.client.post(reverse("delete-highlight", args=[entry.pk])).status_code, 404)
-        self.assertNotContains(self.client.post(reverse("manage-highlights"), {"q": "Private observation"}), "First title")
+        self.assertNotContains(self.client.get(reverse("manage-highlights"), {"q": "Private observation"}), "First title")
         self.client.post(reverse("new-highlight"), {**body, "source_title": "Second title", "action": "publish"})
         self.assertEqual(Source.objects.count(), 1)
         entry.refresh_from_db()
@@ -584,3 +584,18 @@ class DeliveryTests(SimpleTestCase):
             self.assertEqual(sent.args, ("POST", "/emails"))
             self.assertEqual(sent.kwargs["headers"]["Authorization"], "Bearer test-key")
             self.assertEqual(json.loads(sent.kwargs["body"])["text"], "Test message")
+
+
+class HighlightGroupingTests(SimpleTestCase):
+    def test_consecutive_highlight_groups_join_same_article_only_when_adjacent(self):
+        entries = [
+            {"source": {"canonical_url": "https://example.org/a"}, "article_title": "A"},
+            {"source": {"canonical_url": "https://example.org/a"}, "article_title": "A"},
+            {"source": {"canonical_url": "https://example.org/b"}, "article_title": "B"},
+            {"source": {"canonical_url": "https://example.org/a"}, "article_title": "A"},
+        ]
+        groups = consecutive_highlight_groups(entries)
+        self.assertEqual(len(groups), 3)
+        self.assertEqual(len(groups[0]), 2)
+        self.assertEqual(len(groups[1]), 1)
+        self.assertEqual(len(groups[2]), 1)

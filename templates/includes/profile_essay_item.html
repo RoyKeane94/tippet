@@ -3,7 +3,7 @@
     {% if entry.source.example %}
     <a class="profile-essay-title" href="{{ entry.source.canonical_url }}" rel="noopener ugc">{{ entry.article_title }}</a>
     {% elif entry.source %}
-    {% if preview %}{% url 'preview-reading' entry.source.pk as reading_url %}{% elif entry.source.pk %}{% url 'profile-reading' profile.username entry.source.pk as reading_url %}{% endif %}
+    {% if preview %}{% url 'preview-reading' entry.source.pk as reading_url %}{% elif landing %}{% url 'profile-reading' profile.username entry.source.pk as reading_url %}{% elif entry.source.pk %}{% url 'profile-reading' profile.username entry.source.pk as reading_url %}{% endif %}
     {% if reading_url %}<a class="profile-essay-title" href="{{ reading_url }}">{{ entry.article_title }}</a>{% else %}<span class="profile-essay-title">{{ entry.article_title }}</span>{% endif %}
     {% else %}
     <span class="profile-essay-title">{{ entry.article_title }}</span>

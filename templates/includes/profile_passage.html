@@ -1,0 +1,9 @@
+<div class="profile-passage{% if not entry.observation %} profile-passage--solo{% endif %}">
+<blockquote class="profile-passage-text"{% if entry.source and entry.source.canonical_url %} cite="{{ entry.source.canonical_url }}"{% endif %}>{{ entry.quotation|linebreaks }}</blockquote>
+{% if entry.observation %}
+<aside class="margin-note">
+<p class="margin-note-label">{{ profile.display_name }}’s note</p>
+<div class="margin-note-body">{{ entry.observation|linebreaks }}</div>
+</aside>
+{% endif %}
+</div>

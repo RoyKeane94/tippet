@@ -18,7 +18,7 @@
 
 {% if featured %}
 <section id="profile" class="landing-profile profile-page" aria-labelledby="profile-preview-title">
-  {% include "includes/profile_content.html" with profile=featured.profile profile_url=featured.url tab=featured.tab groups=featured.groups collection=featured.collection selections=featured.selections visible_tabs=featured.visible_tabs author_filter=featured.author_filter embedded=True landing=True only %}
+  {% include "includes/profile_content.html" with profile=featured.profile profile_url=featured.url tab=featured.tab groups=featured.groups highlight_groups=featured.highlight_groups collection=featured.collection selections=featured.selections visible_tabs=featured.visible_tabs author_filter=featured.author_filter embedded=True landing=True only %}
 </section>
 {% endif %}
 {% endblock %}

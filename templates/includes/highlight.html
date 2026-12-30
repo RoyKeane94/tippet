@@ -1,22 +1,12 @@
-<article class="highlight{% if profile_highlight %} highlight--profile{% endif %}">
+<article class="highlight">
 <blockquote class="quotation" {% if entry.source %}cite="{{ entry.source.canonical_url }}"{% endif %}>{{ entry.quotation|linebreaks }}</blockquote>
 {% if entry.article_title or entry.article_author or entry.article_publication or in_index %}
 <div class="attribution">
-<div class="attribution-primary">{% if entry.article_title %}{% if entry.source and not example %}<a class="attribution-title" href="{% url 'article' entry.source.pk %}">{{ entry.article_title }}</a>{% elif entry.source %}<a class="attribution-title" href="{{ entry.source.canonical_url }}" rel="noopener ugc">{{ entry.article_title }}{% if not profile_highlight %} {% include "includes/icon.html" with icon="external" %}{% endif %}</a>{% else %}<span class="attribution-title">{{ entry.article_title }}</span>{% endif %}{% endif %}
+<div class="attribution-primary">{% if entry.article_title %}{% if entry.source and not example %}<a class="attribution-title" href="{% url 'article' entry.source.pk %}">{{ entry.article_title }}</a>{% elif entry.source %}<a class="attribution-title" href="{{ entry.source.canonical_url }}" rel="noopener ugc">{{ entry.article_title }} {% include "includes/icon.html" with icon="external" %}</a>{% else %}<span class="attribution-title">{{ entry.article_title }}</span>{% endif %}{% endif %}
 {% if entry.article_author %}<span class="metadata">{% if entry.article_title %} · {% endif %}{{ entry.article_author }}</span>{% endif %}
-{% if entry.article_publication and not profile_highlight %}<span class="metadata">{% if entry.article_title or entry.article_author %} · {% endif %}{{ entry.article_publication }}</span>{% endif %}</div>
+{% if entry.article_publication %}<span class="metadata">{% if entry.article_title or entry.article_author %} · {% endif %}{{ entry.article_publication }}</span>{% endif %}</div>
 {% if in_index %}
 <div class="attribution-end">
-{% if profile_highlight %}
-<span class="highlight-actions">
-<button type="button" class="text-button highlight-action" data-copy="{{ entry.quotation }}" data-copy-label="Copy">Copy</button>
-{% if user.is_authenticated %}
-<a class="highlight-action" href="{% url 'new-highlight' %}?quotation={{ entry.quotation|urlencode }}{% if entry.source %}&amp;source_url={{ entry.source.canonical_url|urlencode }}{% endif %}{% if entry.article_title %}&amp;source_title={{ entry.article_title|urlencode }}{% endif %}{% if entry.article_author %}&amp;source_author={{ entry.article_author|urlencode }}{% endif %}">Save to Tippet</a>
-{% else %}
-<a class="highlight-action" href="{% url 'signup' %}">Save to Tippet</a>
-{% endif %}
-</span>
-{% endif %}
   {% if preview %}{% url 'preview-highlight' entry.pk as permalink %}{% elif not example %}{% url 'highlight' profile.username entry.public_identifier as permalink %}{% endif %}
   {% if permalink %}<a class="metadata date-link" href="{{ permalink }}" aria-label="Open highlight saved {{ entry.created_at|date:'j F Y' }}">{% endif %}
   <time class="metadata" datetime="{{ entry.created_at|date:'c' }}">{{ entry.created_at|date:"j M" }}</time>

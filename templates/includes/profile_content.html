@@ -1,9 +1,39 @@
-<div class="profile-intro">
-{% if embedded %}
-<h2 class="profile-name" id="profile-preview-title"><a href="{{ profile_url }}">{{ profile.display_name }}</a></h2>
-{% else %}
-<h1 class="profile-name">{{ profile.display_name }}</h1>
+{% if preview and not profile.is_profile_public %}
+<dialog class="profile-share-dialog" data-share-private-dialog aria-labelledby="profile-share-dialog-title">
+<form class="profile-share-dialog-form" method="dialog">
+<h2 id="profile-share-dialog-title">Profile is private</h2>
+<p>Your profile is private, so you can't share this link yet.</p>
+<label class="toggle-switch">
+<span>Make my profile public</span>
+<input type="checkbox" data-profile-public-toggle>
+</label>
+<p class="metadata">Only public entries appear on your public page.</p>
+<div class="form-actions">
+<button type="submit" class="text-button" value="cancel">Cancel</button>
+<button type="button" class="primary-button" data-share-enable disabled>Make public &amp; copy link</button>
+</div>
+{% csrf_token %}
+<input type="hidden" data-visibility-url value="{% url 'profile-visibility' %}">
+</form>
+</dialog>
 {% endif %}
+{% if embedded %}
+<header class="profile-header">
+<h2 class="profile-name" id="profile-preview-title"><a href="{{ profile_url }}">{{ profile.display_name }}</a></h2>
+{% if visible_tabs %}{% include "includes/profile_tabs.html" with landing=landing %}{% endif %}
+</header>
+{% if profile.biography %}<p class="profile-bio">{{ profile.biography|linebreaksbr }}</p>{% endif %}
+{% elif example %}
+<header class="profile-header">
+<h1 class="profile-name">{{ profile.display_name }}</h1>
+{% if visible_tabs %}{% include "includes/profile_tabs.html" %}{% endif %}
+</header>
+{% if profile.biography %}<p class="profile-bio">{{ profile.biography|linebreaksbr }}</p>{% endif %}
+{% else %}
+<header class="profile-header">
+<h1 class="profile-name">{{ profile.display_name }}</h1>
+{% if visible_tabs %}{% include "includes/profile_tabs.html" %}{% endif %}
+</header>
 {% if profile.biography %}<p class="profile-bio">{{ profile.biography|linebreaksbr }}</p>{% endif %}
 {% if not embedded and not example %}{% if profile.website_url or profile.location %}
 <p class="profile-meta">
@@ -12,9 +42,6 @@
 {% if profile.location %}<span>{{ profile.location }}</span>{% endif %}
 </p>
 {% endif %}{% endif %}
-</div>
-{% if visible_tabs %}
-{% include "includes/profile_tabs.html" with landing=landing %}
 {% endif %}
 <div class="profile-body{% if tab == 'highlights' %} profile-body--highlights{% elif tab == 'essays' %} profile-body--essays{% endif %}">
 {% if tab == "favourites" %}
@@ -37,21 +64,18 @@
     <p class="profile-empty-action"><a href="{% url 'manage-essays' %}">Browse your collection →</a></p>
     {% endif %}
   {% endfor %}
-  {% include "includes/pagination.html" %}
+  {% if page_obj %}{% include "includes/pagination.html" %}{% endif %}
 {% else %}
-  {% for year, entries in groups %}
-    <section class="profile-highlights-year">
-      <h2 class="profile-highlights-year-label">{{ year }}</h2>
-      <div class="highlight-index profile-highlight-index">
-        {% for entry in entries %}{% include "includes/highlight.html" with in_index=True profile_highlight=True %}{% endfor %}
-      </div>
-    </section>
+  <div class="profile-highlight-feed">
+  {% for group in highlight_groups %}
+    {% include "includes/profile_article_highlights.html" with entries=group %}
   {% empty %}
     {% if preview %}
     <p class="profile-empty">You haven't shared any highlights yet.</p>
     <p class="profile-empty-action"><a href="{% url 'manage-highlights' %}">Browse your collection →</a></p>
     {% endif %}
   {% endfor %}
-  {% include "includes/pagination.html" %}
+  </div>
+  {% if page_obj %}{% include "includes/pagination.html" %}{% endif %}
 {% endif %}
 </div>

@@ -1,0 +1,22 @@
+{% with lead=entries.0 %}
+<article class="profile-article-group">
+<header class="profile-article-header">
+<p class="profile-article-source">
+{% if example %}
+  {% if lead.source.canonical_url %}<a href="{{ lead.source.canonical_url }}" rel="noopener ugc">{{ lead.article_title }} {% include "includes/icon.html" with icon="external" %}</a>{% else %}<span>{{ lead.article_title }}</span>{% endif %}
+{% elif lead.source and lead.source.pk %}
+  {% if preview %}<a href="{% url 'preview-reading' lead.source.pk %}">{{ lead.article_title }}</a>{% else %}<a href="{% url 'profile-reading' profile.username lead.source.pk %}">{{ lead.article_title }}</a>{% endif %}
+{% elif lead.source and lead.source.canonical_url %}
+  <a href="{{ lead.source.canonical_url }}" rel="noopener ugc">{{ lead.article_title }} {% include "includes/icon.html" with icon="external" %}</a>
+{% else %}
+  <span>{{ lead.article_title }}</span>
+{% endif %}
+{% if lead.article_author %}<span class="profile-article-author"> · {{ lead.article_author }}</span>{% endif %}
+</p>
+<time class="profile-article-date" datetime="{{ lead.created_at|date:'c' }}">{{ lead.created_at|date:"j M Y" }}</time>
+</header>
+<div class="profile-passages">
+{% for entry in entries %}{% include "includes/profile_passage.html" %}{% endfor %}
+</div>
+</article>
+{% endwith %}

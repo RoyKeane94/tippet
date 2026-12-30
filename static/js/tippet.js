@@ -365,6 +365,26 @@ if (document.querySelector("[data-close-tab]")) {
   window.close();
 }
 
+const instantSearchForm = document.querySelector("[data-instant-search-form]");
+if (instantSearchForm) {
+  const input = instantSearchForm.querySelector("[data-instant-search]");
+  let timer;
+  let lastValue = input?.value || "";
+  input?.addEventListener("input", () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      const value = input.value.trim();
+      if (value === lastValue) return;
+      lastValue = value;
+      const url = new URL(instantSearchForm.getAttribute("action") || location.pathname, location.origin);
+      if (value) url.searchParams.set("q", value);
+      else url.searchParams.delete("q");
+      url.searchParams.delete("page");
+      location.assign(url.pathname + url.search);
+    }, 280);
+  });
+}
+
 const showPasswords = document.querySelector("[data-show-passwords]");
 if (showPasswords) {
   const fields = showPasswords.getAttribute("aria-controls").split(" ").map(id => document.getElementById(id));

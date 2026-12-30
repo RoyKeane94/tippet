@@ -1,44 +1,7 @@
 {% extends "base.html" %}
 {% block shell_class %}{% if preview or public_profile %}profile-site{% endif %}{% endblock %}
 {% block head %}{% if public_profile %}<link rel="alternate" type="application/rss+xml" title="{{ profile.display_name }}" href="{% url 'profile-feed' profile.username %}">{% endif %}{% endblock %}
-{% block header %}
-{% if preview %}
-<div class="shell site-header site-header--profile-preview">
-<header class="profile-toolbar">
-<a class="wordmark" href="{% url 'home' %}">Tippet</a>
-<nav aria-label="Preview">
-<a href="{% url 'reader' %}">Reader</a>
-<a class="workspace-link" href="{% url 'manage-essays' %}">Workspace</a>
-<a class="profile-preview-status" href="{% url 'settings' %}#profile-visibility">{% if profile.is_profile_public %}Public{% else %}Private{% endif %}</a>
-{% include "includes/copy.html" with value=share_url label="Copy link" is_public=profile.is_profile_public %}
-</nav>
-</header>
-{% if not profile.is_profile_public %}
-<dialog class="profile-share-dialog" data-share-private-dialog aria-labelledby="profile-share-dialog-title">
-<form class="profile-share-dialog-form" method="dialog">
-<h2 id="profile-share-dialog-title">Profile is private</h2>
-<p>Your profile is private, so you can't share this link yet.</p>
-<label class="toggle-switch">
-<span>Make my profile public</span>
-<input type="checkbox" data-profile-public-toggle>
-</label>
-<p class="metadata">Only published entries appear on your public page.</p>
-<div class="form-actions">
-<button type="submit" class="text-button" value="cancel">Cancel</button>
-<button type="button" class="primary-button" data-share-enable disabled>Make public &amp; copy link</button>
-</div>
-{% csrf_token %}
-<input type="hidden" data-visibility-url value="{% url 'profile-visibility' %}">
-</form>
-</dialog>
-{% endif %}
-</div>
-{% elif public_profile %}
-<div class="shell site-header">
-{% include "includes/brand.html" %}
-</div>
-{% endif %}
-{% endblock %}
+{% block header %}{% endblock %}
 {% block content_shell_class %}profile-page{% endblock %}
 {% block content %}
 {% include "includes/profile_content.html" %}

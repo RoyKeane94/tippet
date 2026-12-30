@@ -14,7 +14,7 @@ class Dated(models.Model):
 class Publication(models.TextChoices):
     DRAFT = "draft", "Draft"
     PRIVATE = "private", "Private"
-    PUBLIC = "public", "Published"
+    PUBLIC = "public", "Public"
 
 
 class PersonalQuerySet(models.QuerySet):

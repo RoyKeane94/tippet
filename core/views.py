@@ -35,6 +35,34 @@ def publication_year_groups(entries, field):
     return [(year, list(rows)) for year, rows in groupby(entries, lambda item: localtime(getattr(item, field)).year)]
 
 
+def highlight_group_key(entry):
+    source_id = getattr(entry, "source_id", None)
+    if source_id:
+        return ("source", source_id)
+    source = entry.get("source") if isinstance(entry, dict) else getattr(entry, "source", None)
+    url = ""
+    if isinstance(source, dict):
+        url = source.get("canonical_url") or ""
+    elif source is not None:
+        url = source.canonical_url
+    if url:
+        return ("url", url)
+    title = entry.get("article_title", "") if isinstance(entry, dict) else entry.article_title
+    author = entry.get("article_author", "") if isinstance(entry, dict) else entry.article_author
+    return ("text", title, author)
+
+
+def consecutive_highlight_groups(entries):
+    groups = []
+    for entry in entries:
+        key = highlight_group_key(entry)
+        if groups and groups[-1][0] == key:
+            groups[-1][1].append(entry)
+        else:
+            groups.append([key, [entry]])
+    return [items for _, items in groups]
+
+
 def filter_essays_by_author(entries, author):
     if not author:
         return entries
@@ -180,21 +208,26 @@ def profile_context(request, person, tab, preview=False, visible_tabs=None):
         )
         return context
     queryset = Highlight.objects.published() if preview else Highlight.objects.public()
-    entries = queryset.filter(user=person).exclude(quotation="").select_related("source")
+    entries = queryset.filter(user=person).exclude(quotation="").select_related("source").order_by("-created_at", "-pk")
     page = Paginator(entries, 25).get_page(request.GET.get("page"))
     context["page_obj"] = page
-    context["groups"] = publication_year_groups(page, "created_at")
+    context["highlight_groups"] = consecutive_highlight_groups(list(page))
     return context
 
 
 def example_context(tab, *, limit=None):
     items = example_items(tab)[:limit]
-    return {
+    context = {
         "profile": ExampleProfile(), "tab": tab, "example": True,
         "show_favourites": True, "visible_tabs": ["essays", "highlights", "favourites"],
         "page_title": "Example · Tippet",
-        "groups": [(2025, items)], "selections": items if tab == "favourites" else [],
+        "selections": items if tab == "favourites" else [],
     }
+    if tab == "highlights":
+        context["highlight_groups"] = consecutive_highlight_groups(items)
+    else:
+        context["groups"] = [(2025, items)]
+    return context
 
 
 PROFILE_TABS = (("essays", "Essays"), ("highlights", "Highlights"), ("favourites", "My Five"))
@@ -223,7 +256,7 @@ def featured_profile_context(tab="essays", *, limit=3, author=""):
         entries = list(person.highlights.public().exclude(quotation="").select_related("source")[:limit])
         if not entries:
             return None
-        context["groups"] = publication_year_groups(entries, "created_at")
+        context["highlight_groups"] = consecutive_highlight_groups(entries)
     else:
         entries = filter_essays_by_author(reading_list_entries(person)[:limit], author)
         if not entries:
