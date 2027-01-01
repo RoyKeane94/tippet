@@ -1,6 +1,10 @@
 {% extends "admin/base.html" %}
 {% load static %}
 {% block title %}{{ title }} | Tippet administration{% endblock %}
-{% block extrastyle %}{{ block.super }}<link rel="stylesheet" href="{% static 'admin-overrides.css' %}">{% endblock %}
+{% block extrastyle %}
+{{ block.super }}
+<link rel="stylesheet" href="{% static 'tippet-theme.css' %}">
+<link rel="stylesheet" href="{% static 'admin-overrides.css' %}">
+{% endblock %}
 {% block branding %}<div id="site-name"><a href="{% url 'admin:index' %}">Tippet administration</a></div>{% endblock %}
 {% block nav-global %}{% endblock %}

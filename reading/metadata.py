@@ -151,8 +151,8 @@ def shutdown(connection):
         pass
 
 
-def read_url(url, deadline, max_bytes=MAX_BYTES):
-    parts = urlsplit(normalize_url(url))
+def read_url(url, deadline, max_bytes=MAX_BYTES, *, accept="text/html", consume=None):
+    parts = urlsplit(normalize_url(url))._replace(query=urlsplit(url).query)
     tls = parts.scheme == "https"
     port = 443 if tls else 80
     if parts.port is not None and parts.port != port:
@@ -167,11 +167,11 @@ def read_url(url, deadline, max_bytes=MAX_BYTES):
     with socket.create_connection((address, port), timeout=min(1.3, remaining)) as raw:
         if tls:
             with ssl.create_default_context().wrap_socket(raw, server_hostname=parts.hostname) as secure:
-                return read_response(secure, parts, port, deadline, max_bytes)
-        return read_response(raw, parts, port, deadline, max_bytes)
+                return read_response(secure, parts, port, deadline, max_bytes, accept, consume)
+        return read_response(raw, parts, port, deadline, max_bytes, accept, consume)
 
 
-def read_response(sock, parts, port, deadline, max_bytes):
+def read_response(sock, parts, port, deadline, max_bytes, accept, consume):
     remaining = deadline - monotonic()
     if remaining <= 0:
         raise TimeoutError
@@ -185,15 +185,17 @@ def read_response(sock, parts, port, deadline, max_bytes):
         path = quote(parts.path or "/", safe="/%:@!$&'()*+,;=-._~")
         if parts.query:
             path += "?" + quote(parts.query, safe="/?%:@!$&'()*+,;=-._~")
-        connection.request("GET", path, headers={"User-Agent": "Tippet/1.0", "Accept": "text/html"})
+        connection.request("GET", path, headers={"User-Agent": "Tippet/1.0", "Accept": accept})
         with connection.getresponse() as response:
             if response.status in {301, 302, 303, 307, 308}:
                 return response.getheader("Location"), None
             if not 200 <= response.status < 300:
                 return None, None
-            if response.headers.get_content_type() not in {"text/html", "application/xhtml+xml"}:
-                return None, None
             if response.getheader("Content-Encoding", "identity").lower() != "identity":
+                return None, None
+            if consume is not None:
+                return None, consume(response)
+            if response.headers.get_content_type() not in {"text/html", "application/xhtml+xml"}:
                 return None, None
             charset = response.headers.get_content_charset("utf-8")
             return None, response.read(max_bytes).decode(charset, errors="replace")
@@ -203,13 +205,27 @@ def read_response(sock, parts, port, deadline, max_bytes):
 
 
 def fetch_page(url, *, max_bytes=MAX_BYTES):
-    deadline = monotonic() + 4
+    return fetch_public(url, lambda address, deadline: read_url(address, deadline, max_bytes))
+
+
+def fetch_resource(url, *, accept, consume, timeout=8):
+    def read(address, deadline):
+        return read_url(address, deadline, accept=accept, consume=consume)
+
+    return fetch_public(url, read, timeout=timeout, preserve_query=True)
+
+
+def fetch_public(url, reader, *, timeout=4, preserve_query=False):
+    deadline = monotonic() + timeout
     try:
         for _ in range(4):
+            original_query = urlsplit(url).query if preserve_query else ""
             url = normalize_url(url)
-            redirect, html = read_url(url, deadline, max_bytes)
-            if html is not None:
-                return url, html
+            if preserve_query:
+                url = urlsplit(url)._replace(query=original_query).geturl()
+            redirect, content = reader(url, deadline)
+            if content is not None:
+                return url, content
             if not redirect:
                 break
             url = urljoin(url, redirect)

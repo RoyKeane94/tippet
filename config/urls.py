@@ -5,7 +5,7 @@ from django.urls import include, path
 from accounts import views as accounts_views
 from core import manage, views
 from core.sitemaps import sitemaps
-from reading import reader
+from reading import podcasts, reader
 
 urlpatterns = [
     path("", views.home, name="home"),
@@ -38,6 +38,12 @@ urlpatterns = [
     path("manage/reader/register/", reader.register_article, name="reader-register"),
     path("manage/reader/sync/", reader.sync_highlight, name="reader-sync"),
     path("manage/reader/remove/<int:pk>/", reader.remove_highlight, name="reader-remove"),
+    path("manage/podcasts/", podcasts.player, name="podcasts"),
+    path("manage/podcasts/search/", podcasts.catalog, name="podcast-catalog"),
+    path("manage/podcasts/feed/", podcasts.feed, name="podcast-feed"),
+    path("manage/podcasts/excerpt/", podcasts.transcript_excerpt, name="podcast-excerpt"),
+    path("manage/podcasts/audio/", podcasts.episode_audio, name="podcast-audio"),
+    path("manage/podcasts/save/", podcasts.save_clip, name="podcast-save"),
     path("manage/bookmarklet/", manage.bookmarklet, name="bookmarklet"),
     path("manage/capture/", views.capture, name="capture"),
     path("manage/highlight/saved/", manage.highlight_saved, name="highlight-saved"),

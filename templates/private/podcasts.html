@@ -1,0 +1,54 @@
+{% extends "private/base.html" %}
+{% load static %}
+{% block head %}
+<script type="module" src="{% static 'js/podcasts.js' %}"></script>
+{% endblock %}
+{% block content %}
+<section data-podcast-player data-transcription-worker="{% static 'js/podcast-transcription.js' %}" data-feed-url="{% url 'podcast-feed' %}" data-excerpt-url="{% url 'podcast-excerpt' %}" data-audio-url="{% url 'podcast-audio' %}">
+  <h1>Podcasts</h1>
+  <form class="edit-form podcast-form" data-podcast-search action="{% url 'podcast-catalog' %}" method="post" role="search">
+    {% csrf_token %}
+    <div>
+      <label for="podcast-query">Search Apple Podcasts</label>
+      <div class="reader-open-row">
+        <input type="search" id="podcast-query" name="query" placeholder="Show name" required minlength="2" maxlength="200">
+        <button class="primary-button" type="submit">Search</button>
+      </div>
+    </div>
+  </form>
+  <ul class="plain-links podcast-results" data-podcast-results aria-label="Apple Podcasts search results" hidden></ul>
+  <div class="podcast-episodes" data-podcast-episodes hidden>
+    <div class="heading-row">
+      <h2 data-podcast-show></h2>
+      <button class="text-button" type="button" data-podcast-back>Search results</button>
+    </div>
+    <label for="podcast-episode-query">Find an episode</label>
+    <input type="search" id="podcast-episode-query" data-podcast-episode-query maxlength="200">
+    <label for="podcast-episode">Episode</label>
+    <select id="podcast-episode" data-podcast-episode></select>
+  </div>
+  <details class="reader-library podcast-form">
+    <summary>Use a downloaded episode</summary>
+    <label class="visually-hidden" for="podcast-file">Choose an audio file</label>
+    <input type="file" id="podcast-file" accept="audio/*,.m4a,.mp3,.wav,.ogg,.opus,.flac,.aac" data-podcast-file>
+  </details>
+  <form class="edit-form podcast-form" data-podcast-form action="{% url 'podcast-save' %}" method="post">
+    {% csrf_token %}
+    <h2 data-podcast-playing hidden></h2>
+    <audio controls preload="metadata" aria-label="Podcast playback" data-podcast-audio hidden></audio>
+    <div class="form-actions">
+      <button class="primary-button" type="submit" data-podcast-save disabled>Save last minute</button>
+    </div>
+  </form>
+  <p class="metadata reader-storage">Save the minute before the playhead to your private Highlights. Tippet uses a timed transcript when the feed provides one, or transcribes the clip in your browser.</p>
+  <p class="metadata form-feedback podcast-status" data-podcast-status role="status"></p>
+  <noscript><p>Enable JavaScript to play episodes and save clips.</p></noscript>
+
+  <section class="podcast-transcript" data-podcast-transcript aria-labelledby="podcast-transcript-title" hidden>
+    <h2 id="podcast-transcript-title">Saved transcript</h2>
+    <p class="metadata" data-podcast-range></p>
+    <blockquote class="quotation" data-podcast-text></blockquote>
+    <p class="small-link"><a data-podcast-highlight>Open highlight {% include "includes/icon.html" with icon="arrow" %}</a></p>
+  </section>
+</section>
+{% endblock %}

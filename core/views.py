@@ -32,7 +32,11 @@ def summary(text, fallback):
 
 
 def publication_year_groups(entries, field):
-    return [(year, list(rows)) for year, rows in groupby(entries, lambda item: localtime(getattr(item, field)).year)]
+    def publication_year(entry):
+        timestamp = entry[field] if isinstance(entry, dict) else getattr(entry, field)
+        return localtime(timestamp).year
+
+    return [(year, list(rows)) for year, rows in groupby(entries, publication_year)]
 
 
 def highlight_group_key(entry):
@@ -325,6 +329,9 @@ def render_profile_reading(request, person, source, *, preview=False):
         "profile": person,
         "source": source,
         "highlights": passages or highlights,
+        "publication": source.publication or next(
+            (item.source_publication for item in highlights if item.source_publication), ""
+        ),
         "preview": preview,
         "public_profile": not preview,
         "page_title": f"{source.display_title()} · {name}",

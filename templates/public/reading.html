@@ -5,10 +5,14 @@
 <p class="eyebrow"><a href="{{ essays_url }}">{% include "includes/icon.html" with icon="back" %} Essays</a>{% if preview %} · Preview{% endif %}</p>
 <header class="detail-header profile-reading-header">
 <h1>{{ source.display_title }}</h1>
-{% if source.display_author %}<p class="metadata profile-reading-byline">{{ source.display_author }}</p>{% endif %}
+{% with author=source.display_author %}
+{% if author or publication %}<p class="metadata profile-reading-byline">{{ author }}{% if author and publication %} · {% endif %}{{ publication }}</p>{% endif %}
+{% endwith %}
 <p class="metadata"><a href="{{ source.canonical_url }}" rel="noopener ugc">Open original <span aria-hidden="true">↗</span></a></p>
 </header>
 <div class="highlight-index profile-reading-highlights">
-{% for entry in highlights %}{% include "includes/highlight.html" %}{% endfor %}
+{% for entry in highlights %}
+<article class="highlight">{% include "includes/profile_passage.html" %}</article>
+{% endfor %}
 </div>
 {% endblock %}

@@ -1,0 +1,18 @@
+@font-face {
+  font-family: Inter;
+  src: url("fonts/inter-variable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --tippet-font: Inter, system-ui, sans-serif;
+  --tippet-paper: #fafafa;
+  --tippet-ink: #0a0a0a;
+  --tippet-ink-hover: #383838;
+  --tippet-secondary: #525252;
+  --tippet-muted: #707070;
+  --tippet-rule: #e2e2e2;
+  --tippet-field: #c8c8c8;
+}

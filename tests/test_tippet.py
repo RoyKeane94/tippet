@@ -1,8 +1,10 @@
 import json
 import socket
-from io import StringIO
+from email.message import Message
+from io import BytesIO, StringIO
 from pathlib import Path
 from unittest.mock import patch
+from urllib.parse import parse_qs, urlencode, urlsplit
 
 from django.contrib.auth import get_user_model
 from django.core import mail
@@ -215,6 +217,32 @@ class PublishingTests(WebTest):
             source=reading_source, source_title="Published reading", source_author="Demo Author",
         )
         self.assertContains(self.client.get(reverse("preview-profile")), "Published reading")
+
+    def test_reading_page_shows_source_details_once_above_highlights(self):
+        source = find_source("https://example.org/shared-reading-page")
+        source.title = "Shared reading title"
+        source.author = "Reading Author"
+        source.save()
+        for passage, note in (("First saved passage", ""), ("Second saved passage", "A note on this passage")):
+            Highlight.objects.create(
+                user=self.owner, source=source, status=Publication.PUBLIC,
+                quotation=passage, observation=note, source_publication="Reading Journal",
+            )
+
+        public_url = reverse("profile-reading", args=[self.owner.username, source.pk])
+        preview_url = reverse("preview-reading", args=[source.pk])
+        self.client.force_login(self.owner)
+        for url in (public_url, preview_url):
+            with self.subTest(url=url):
+                response = self.client.get(url)
+                self.assertContains(response, "<h1>Shared reading title</h1>", html=True)
+                self.assertContains(response, "Reading Author · Reading Journal", count=1)
+                self.assertContains(response, 'class="highlight"', count=2)
+                self.assertContains(response, "First saved passage")
+                self.assertContains(response, "Second saved passage")
+                self.assertContains(response, '<aside class="margin-note">', count=1)
+                self.assertContains(response, "A note on this passage")
+                self.assertNotContains(response, 'class="attribution"')
 
     def test_profile_privacy_lives_in_settings(self):
         self.owner.is_profile_public = False
@@ -494,6 +522,154 @@ class ReaderTests(WebTest):
         self.assertEqual(client.post(endpoint, {"url": "https://example.org/essay"}).status_code, 403)
 
 
+class PodcastTests(WebTest):
+    @classmethod
+    def setUpTestData(cls):
+        super().setUpTestData()
+        cls.owner.is_superuser = True
+        cls.owner.save(update_fields=["is_superuser"])
+
+    def test_only_superusers_can_use_the_podcast_page_and_endpoints(self):
+        page = reverse("podcasts")
+        endpoints = ["podcast-catalog", "podcast-feed", "podcast-excerpt", "podcast-audio", "podcast-save"]
+        for is_staff in (False, True):
+            with self.subTest(is_staff=is_staff):
+                self.other.is_staff = is_staff
+                self.other.save(update_fields=["is_staff"])
+                self.client.force_login(self.other)
+                self.assertNotContains(self.client.get(reverse("reader")), f'href="{page}"')
+                self.assertEqual(self.client.get(page).status_code, 403)
+                for endpoint in endpoints:
+                    self.assertEqual(self.client.post(reverse(endpoint)).status_code, 403, endpoint)
+
+        self.client.force_login(self.owner)
+        self.assertContains(self.client.get(reverse("reader")), f'href="{page}"')
+        self.assertEqual(self.client.get(page).status_code, 200)
+
+    def test_apple_catalog_search_returns_shows_with_usable_feeds(self):
+        url = reverse("podcast-catalog")
+        self.assertEqual(self.client.post(url, {"query": "Example & Friends"}).status_code, 302)
+        self.client.force_login(self.owner)
+        shows = {"results": [
+            {"kind": "podcast", "collectionName": "Example & Friends", "artistName": "Example Audio",
+             "feedUrl": "https://example.org/podcast.xml"},
+            {"kind": "podcast", "collectionName": "No published feed"},
+            {"kind": "song", "collectionName": "Unrelated Music", "feedUrl": "https://example.org/music.xml"},
+            {"kind": "podcast", "collectionName": "Unsafe link", "feedUrl": "http://127.0.0.1/feed.xml"},
+        ]}
+        with patch("reading.podcast_feeds.fetch_resource", return_value=(
+            "https://itunes.apple.com/search", json.dumps(shows).encode(),
+        )) as fetch:
+            self.assertEqual(self.client.post(url, {"query": "E"}).status_code, 400)
+            response = self.client.post(url, {"query": "  Example & Friends  "})
+            self.assertEqual(response.json(), {"shows": [{
+                "title": "Example & Friends", "publisher": "Example Audio", "feed": "https://example.org/podcast.xml",
+            }]})
+            address = urlsplit(fetch.call_args.args[0])
+            params = parse_qs(address.query)
+            self.assertEqual(address.hostname, "itunes.apple.com")
+            self.assertEqual(params["term"], ["Example & Friends"])
+            self.assertEqual(params["entity"], ["podcast"])
+
+    def save_transcript(self, *, title="Episode", text="Episode transcript.", end_ms=155_000):
+        return self.client.post(
+            reverse("podcast-save"), urlencode({"title": title, "text": text, "end_ms": end_ms}),
+            content_type="application/x-www-form-urlencoded",
+        )
+
+    def test_browser_transcript_is_saved_as_a_private_highlight(self):
+        self.client.force_login(self.owner)
+        page = self.client.get(reverse("podcasts"))
+        self.assertContains(page, "Save last minute")
+        self.assertContains(page, "podcast-transcription.js")
+        response = self.save_transcript(title="A downloaded episode")
+        self.assertEqual(response.status_code, 201)
+        entry = self.owner.highlights.get()
+        self.assertEqual(entry.quotation, "Episode transcript.")
+        self.assertEqual(entry.source_title, "A downloaded episode · 1:35–2:35")
+        self.assertEqual(entry.status, Publication.PRIVATE)
+        self.assertEqual(response.json()["url"], reverse("edit-highlight", args=[entry.pk]))
+
+        response = self.save_transcript(end_ms=12_000)
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.json()["time_range"], "0:00–0:12")
+
+    def test_save_requires_login_and_rejects_audio_or_empty_text(self):
+        self.assertEqual(self.save_transcript().status_code, 302)
+        self.client.force_login(self.owner)
+        response = self.client.post(reverse("podcast-save"), {"clip": "a file"})
+        self.assertEqual(response.status_code, 415)
+        self.assertEqual(self.save_transcript(text=" ").status_code, 400)
+        self.assertEqual(self.save_transcript(end_ms=0).status_code, 400)
+        self.assertFalse(self.owner.highlights.exists())
+
+    def test_feed_episode_supplies_timed_text_and_saves_feed_attribution(self):
+        rss = b'''<rss version="2.0" xmlns:podcast="https://podcastindex.org/namespace/1.0">
+          <channel><title>Example Show</title>
+            <item><title>Episode One</title><enclosure url="/episode.mp3?utm_source=feed" type="audio/mpeg"/>
+              <podcast:transcript url="/episode.vtt" type="text/vtt"/></item>
+            <item><title>Episode Two</title><enclosure url="https://example.org/two.mp3" type="audio/mpeg"/></item>
+            <item><title>Ignored</title><enclosure url="http://127.0.0.1/server" type="audio/mpeg"/></item>
+          </channel></rss>'''
+        vtt = (b"WEBVTT\n\n00:01.000 --> 00:10.000\nToo early.\n\n"
+               b"00:44.000 --> 01:02.000\n<v Alex>Inside the clip.\n\n"
+               b"01:32.000 --> 01:37.000\nToo late.\n")
+        self.client.force_login(self.owner)
+        with patch("reading.podcast_feeds.fetch_resource", side_effect=[
+            ("https://example.org/feed.xml", rss), ("https://example.org/episode.vtt", vtt),
+        ]) as fetch:
+            feed = self.client.post(reverse("podcast-feed"), {"url": "https://example.org/feed.xml"})
+            self.assertEqual(feed.status_code, 200)
+            first, second = feed.json()["episodes"]
+            self.assertEqual(first["audio"], "https://example.org/episode.mp3?utm_source=feed")
+            self.assertTrue(first["timed"])
+            self.assertFalse(second["timed"])
+            response = self.client.post(reverse("podcast-excerpt"), {"episode": first["token"], "end_ms": 92_000})
+            self.assertEqual(response.json(), {"text": "Inside the clip."})
+            self.assertEqual(fetch.call_args.args[0], "https://example.org/episode.vtt")
+
+        response = self.client.post(reverse("podcast-save"), urlencode({
+            "title": "Ignored client title", "text": "Inside the clip.", "end_ms": 92_000, "episode": first["token"],
+        }), content_type="application/x-www-form-urlencoded")
+        self.assertEqual(response.status_code, 201)
+        entry = self.owner.highlights.get()
+        self.assertEqual(entry.source_title, "Episode One · 0:32–1:32")
+        self.assertEqual(entry.source_publication, "Example Show")
+        self.assertEqual(entry.status, Publication.PRIVATE)
+
+        self.other.is_superuser = True
+        self.other.save(update_fields=["is_superuser"])
+        self.client.force_login(self.other)
+        response = self.client.post(reverse("podcast-excerpt"), {"episode": first["token"], "end_ms": 92_000})
+        self.assertEqual(response.status_code, 400)
+
+    def test_feed_audio_relay_returns_a_bounded_episode_download(self):
+        self.client.force_login(self.owner)
+        with patch("reading.podcasts.load_feed", return_value={"title": "Show", "episodes": [{
+            "title": "Episode", "audio": "https://example.org/episode.mp3", "transcript": "",
+        }]}):
+            feed = self.client.post(reverse("podcast-feed"), {"url": "https://example.org/feed.xml"})
+        token = feed.json()["episodes"][0]["token"]
+        endpoint = reverse("podcast-audio")
+
+        def fetch_audio(url, *, accept, consume, timeout):
+            headers = Message()
+            headers["Content-Type"] = "audio/mpeg"
+            data = BytesIO(b"synthetic episode bytes")
+            data.headers = headers
+            data.getheader = headers.get
+            return url, consume(data)
+
+        with patch("reading.podcasts.fetch_resource", side_effect=fetch_audio) as fetch:
+            self.assertEqual(self.client.post(endpoint, {"episode": "invalid"}).status_code, 400)
+            fetch.assert_not_called()
+            response = self.client.post(endpoint, {"episode": token})
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response["Content-Type"], "audio/mpeg")
+            self.assertEqual(b"".join(response.streaming_content), b"synthetic episode bytes")
+            self.assertEqual(fetch.call_args.args[0], "https://example.org/episode.mp3")
+
+
 class UtilityTests(SimpleTestCase):
     def test_normalisation_is_conservative(self):
         self.assertEqual(normalize_url("https://EXAMPLE.org:443/article?ref=first&utm_source=second&tag=a&tag=b#p"),
@@ -556,6 +732,19 @@ class ContactAndErrorTests(WebTest):
         self.assertEqual(response.status_code, 404)
         self.assertContains(response, "Page not found", status_code=404)
         self.assertEqual(ErrorLog.objects.filter(status_code=404).count(), 1)
+
+
+class ExampleTests(WebTest):
+    def test_example_essays_render_by_year_and_can_be_filtered_by_author(self):
+        url = reverse("example")
+        response = self.client.get(url)
+        self.assertContains(response, '<h2 class="profile-year-label">2025</h2>', html=True)
+        self.assertContains(response, "How to Get Startup Ideas")
+        self.assertContains(response, "My approach to running a link blog")
+
+        response = self.client.get(url, {"author": "Paul Graham"})
+        self.assertContains(response, "How to Get Startup Ideas")
+        self.assertNotContains(response, "My approach to running a link blog")
 
 
 class SeedTests(TestCase):

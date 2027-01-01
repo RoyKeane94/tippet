@@ -1,11 +1,44 @@
-@font-face {
-  font-family: Geist;
-  src: url("fonts/geist.ttf") format("truetype");
-  font-weight: 100 900;
-  font-display: swap;
+:root,
+html[data-theme="light"],
+html[data-theme="dark"] {
+  --font-family-primary: var(--tippet-font);
+  --primary: #303030;
+  --secondary: #202020;
+  --primary-fg: #fff;
+  --header-bg: var(--secondary);
+  --header-link-color: var(--primary-fg);
+  --header-branding-color: var(--primary-fg);
+  --header-color: #e2e2e2;
+  --breadcrumbs-bg: var(--primary);
+  --breadcrumbs-fg: #e2e2e2;
+  --breadcrumbs-link-fg: var(--primary-fg);
+
+  --body-bg: light-dark(var(--tippet-paper), #171717);
+  --body-fg: light-dark(var(--tippet-ink), #eee);
+  --body-quiet-color: light-dark(var(--tippet-muted), #b8b8b8);
+  --body-medium-color: light-dark(var(--tippet-secondary), #d0d0d0);
+  --body-loud-color: light-dark(var(--tippet-ink), #fff);
+  --link-fg: var(--body-medium-color);
+  --link-hover-color: var(--body-loud-color);
+  --link-selected-fg: var(--body-loud-color);
+  --hairline-color: light-dark(var(--tippet-rule), #343434);
+  --border-color: light-dark(var(--tippet-field), #505050);
+  --darkened-bg: light-dark(#f0f0f0, #222);
+  --selected-bg: light-dark(#e8e8e8, #292929);
+  --selected-row: light-dark(#e0e0e0, #353535);
+  --button-bg: #383838;
+  --button-hover-bg: #4a4a4a;
+  --default-button-bg: #242424;
+  --default-button-hover-bg: #383838;
+  --close-button-bg: #525252;
+  --close-button-hover-bg: #383838;
 }
 
-:root {
-  --font-family-primary: Geist, system-ui, sans-serif;
-  --font-family-monospace: var(--font-family-primary);
+#site-name { font-weight: 500; letter-spacing: -.025em; }
+a { text-underline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--body-loud-color); outline-offset: 2px; }
+#header :focus-visible, .breadcrumbs :focus-visible { outline-color: var(--header-link-color); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0s !important; }
 }

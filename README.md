@@ -49,6 +49,12 @@ Open **Reader** from the workspace and paste a public article link. Select text 
 
 Reader saves the text snapshots, highlights and notes in IndexedDB in your current browser profile. The server fetches and extracts article text on demand. Clearing Tippet’s site data removes the local copies. Pages that require JavaScript, a publisher login or a particular browser session may need the original site.
 
+## Podcasts
+
+Superusers can open **Podcasts** in the workspace, search the Apple Podcasts catalogue for a show, and choose an episode from the publisher’s public RSS feed. You can filter the show’s episodes by title. Play or seek to the point you want to capture, then select **Save last minute**. Early in an episode, Tippet saves from the beginning up to the playhead. Each transcript becomes a private highlight with the episode title and time range. You can also open a downloaded episode.
+
+If the feed links a timed VTT or SRT transcript, Tippet uses the captions for that minute when available. Otherwise, the browser transcribes the clip locally using [Whisper Tiny](https://huggingface.co/Xenova/whisper-tiny). The first transcription downloads the model and runtime. Tippet can relay episode audio when the publisher blocks direct browser reads. Audio downloads for transcription are limited to 200 MB, and local transcription is set to English for episodes up to three hours.
+
 ## Install the bookmarklet
 
 Sign in, open **Highlights**, and choose **Install the bookmarklet**. Drag **Save to Tippet** onto the browser bookmarks bar. Click it once on an article page to pin a **Tippet** button in the corner, select a passage, then press the button. Tippet opens the capture form in a new tab and pre-fills the passage, page title and URL. If you already have a selection when you click the bookmark, Tippet opens immediately and leaves the page button for later saves. Type a note if you like, then press Enter to save privately. Use Shift+Enter for a new line in your note. Open **Source details** to correct the attribution. Browsers do not allow a global keyboard shortcut without an extension; on macOS, Control+F2 (or Fn+Control+F2) can reach Chrome’s menu bar to run the bookmark from the keyboard.
@@ -97,4 +103,4 @@ Metadata retrieval reads a bounded HTML response directly from an IP resolved an
 
 Once an entry has been made public, changing it to private removes it from subsequent Tippet responses and discovery endpoints. External feed readers and search engines can retain copies they have already fetched. Profile feeds are available at `/<username>/rss/`. The sitemap index is at `/sitemap.xml`.
 
-Geist Sans is self-hosted under the [SIL Open Font License](static/fonts/OFL.txt).
+Inter is self-hosted under the [SIL Open Font License](static/fonts/Inter-OFL.txt).

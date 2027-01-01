@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block shell_class %}public-reading-site{% if preview or public_profile %} profile-site{% endif %}{% endblock %}
+{% block shell_class %}{% if preview or public_profile %}profile-site{% endif %}{% endblock %}
 {% block head %}{% if public_profile %}<link rel="alternate" type="application/rss+xml" title="{{ profile.display_name }}" href="{% url 'profile-feed' profile.username %}">{% endif %}{% endblock %}
 {% block header %}{% endblock %}
 {% block content_shell_class %}profile-page{% endblock %}
