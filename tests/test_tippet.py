@@ -118,7 +118,8 @@ class AccountTests(WebTest):
         self.assertContains(response, f'href="{self.owner.get_absolute_url()}"')
         self.assertNotContains(response, "My Five")
         self.assertContains(response, "Featured reading")
-        self.assertNotContains(response, "Save to Tippet")
+        self.assertContains(response, "Save to Tippet", count=1)  # Shared footer only.
+        self.assertContains(response, f'<a href="{reverse("bookmarklet")}">Save to Tippet</a>', html=True)
         self.assertContains(response, "profile-header")
         self.assertContains(response, "profile-highlight-feed")
         self.assertNotContains(response, "Unpublished featured draft")

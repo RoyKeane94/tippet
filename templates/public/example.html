@@ -1,4 +1,6 @@
 {% extends "base.html" %}
+{% block shell_class %}public-reading-site{% endblock %}
+{% block content_shell_class %}profile-page{% endblock %}
 {% block content %}
 <p class="eyebrow"><a href="{% url 'home' %}">{% include "includes/icon.html" with icon="back" %} Tippet</a> <span>· Example page</span></p>
 {% include "includes/profile_content.html" %}
